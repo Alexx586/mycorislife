@@ -29,7 +29,6 @@ class _FlexEmprunteurPageState extends State<FlexEmprunteurPage> {
   static const Color bleuCoris = Color(0xFF002B6B);
   static const Color rougeCoris = Color(0xFFE30613);
   static const Color vertCoris = Color(0xFF00A650);
-  static const Color bleuClair = Color(0xFFE8F4FD);
   static const Color grisClairBg = Color(0xFFF8FAFB);
 
   
@@ -599,7 +598,7 @@ class _FlexEmprunteurPageState extends State<FlexEmprunteurPage> {
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: backgroundColor.withOpacity(0.1),
+                    color: Color.alphaBlend(backgroundColor.withAlpha(25), Colors.white),
                     shape: BoxShape.circle,
                   ),
                   child: Icon(
@@ -772,15 +771,13 @@ class _FlexEmprunteurPageState extends State<FlexEmprunteurPage> {
   }
 
   double _findRatePerteEmploi(int dureeAnnees, Map<String, double> table) {
-  // Pour les durées supérieures à 6 ans, on prend toujours le taux pour 6 ans
-  if (dureeAnnees > 6) {
-    dureeAnnees = 6;
+    if (dureeAnnees > 6) {
+      dureeAnnees = 6;
+    }
+    
+    String cle = dureeAnnees.toString();
+    return table[cle] ?? 0.0;
   }
-  
-  // Convertir le nombre d'années en chaîne pour la clé du tableau
-  String cle = dureeAnnees.toString();
-  return table[cle] ?? 0.0;
-}
 
   void _simuler() async {
     if (!_validateInputs()) return;
@@ -915,11 +912,11 @@ class _FlexEmprunteurPageState extends State<FlexEmprunteurPage> {
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [bleuCoris, bleuCoris.withOpacity(0.8)],
+          colors: [bleuCoris, Color.lerp(bleuCoris, Colors.black, 0.2)!],
         ),
         boxShadow: [
           BoxShadow(
-            color: bleuCoris.withOpacity(0.3),
+            color: Color.fromRGBO(0, 43, 107, 0.3),
             blurRadius: 15,
             offset: const Offset(0, 8),
           ),
@@ -943,7 +940,7 @@ class _FlexEmprunteurPageState extends State<FlexEmprunteurPage> {
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.1),
+                  color: Color.fromRGBO(255, 255, 255, 0.1),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: const Icon(
@@ -990,7 +987,7 @@ class _FlexEmprunteurPageState extends State<FlexEmprunteurPage> {
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Color.fromRGBO(0, 0, 0, 0.05),
             blurRadius: 20,
             offset: const Offset(0, 10),
           ),
@@ -1095,7 +1092,7 @@ class _FlexEmprunteurPageState extends State<FlexEmprunteurPage> {
                     borderRadius: BorderRadius.circular(16),
                   ),
                   elevation: 8,
-                  shadowColor: rougeCoris.withOpacity(0.4),
+                  shadowColor: Color.fromRGBO(227, 6, 19, 0.4),
                 ),
                 child: isLoading
                     ? Row(
@@ -1147,13 +1144,13 @@ class _FlexEmprunteurPageState extends State<FlexEmprunteurPage> {
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.1),
+            color: Color.fromRGBO(0, 0, 0, 0.1),
             blurRadius: 10,
             offset: const Offset(0, 5),
           ),
         ],
       ),
-    child: Padding(
+      child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16.0),
         child: DropdownButtonFormField<String>(
           value: typePret,
@@ -1208,13 +1205,13 @@ class _FlexEmprunteurPageState extends State<FlexEmprunteurPage> {
         TextField(
           controller: _dateNaissanceController,
           readOnly: true,
-         onTap: () async {
-  final DateTime? picked = await showDatePicker(
-    context: context,
-    initialDate: DateTime.now().subtract(const Duration(days: 365 * 30)),
-    firstDate: DateTime(1955),
-    lastDate: DateTime.now().subtract(const Duration(days: 365 * 18)),
-  );
+          onTap: () async {
+            final DateTime? picked = await showDatePicker(
+              context: context,
+              initialDate: DateTime.now().subtract(const Duration(days: 365 * 30)),
+              firstDate: DateTime(1955),
+              lastDate: DateTime.now().subtract(const Duration(days: 365 * 18)),
+            );
             if (picked != null) {
               setState(() {
                 _dateNaissanceController.text = DateFormat('dd/MM/yyyy').format(picked);
@@ -1226,10 +1223,10 @@ class _FlexEmprunteurPageState extends State<FlexEmprunteurPage> {
             hintStyle: TextStyle(
               fontSize: MediaQuery.of(context).size.width * 0.035,
             ),
-            prefixIcon: Icon(Icons.calendar_today, color: bleuCoris.withOpacity(0.7)),
+            prefixIcon: Icon(Icons.calendar_today, color: Color.fromRGBO(0, 43, 107, 0.7)),
             suffixText: age > 0 ? '($age ans)' : null,
             filled: true,
-            fillColor: bleuClair.withOpacity(0.3),
+            fillColor: Color.fromRGBO(232, 244, 253, 0.3),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
               borderSide: BorderSide.none,
@@ -1279,7 +1276,7 @@ class _FlexEmprunteurPageState extends State<FlexEmprunteurPage> {
               children: [
                 Container(
                   decoration: BoxDecoration(
-                    color: bleuClair.withOpacity(0.3),
+                    color: Color.fromRGBO(232, 244, 253, 0.3),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: CheckboxListTile(
@@ -1323,7 +1320,7 @@ class _FlexEmprunteurPageState extends State<FlexEmprunteurPage> {
                 const SizedBox(height: 12),
                 Container(
                   decoration: BoxDecoration(
-                    color: bleuClair.withOpacity(0.3),
+                    color: Color.fromRGBO(232, 244, 253, 0.3),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: CheckboxListTile(
@@ -1380,12 +1377,12 @@ class _FlexEmprunteurPageState extends State<FlexEmprunteurPage> {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            vertCoris.withOpacity(0.1),
+            Color.fromRGBO(0, 166, 80, 0.1),
             Colors.white,
           ],
         ),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: vertCoris.withOpacity(0.2), width: 1),
+        border: Border.all(color: Color.fromRGBO(0, 166, 80, 0.2), width: 1),
       ),
       child: Padding(
         padding: EdgeInsets.all(MediaQuery.of(context).size.width * 0.05),
@@ -1396,7 +1393,7 @@ class _FlexEmprunteurPageState extends State<FlexEmprunteurPage> {
                 Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: vertCoris.withOpacity(0.1),
+                    color: Color.fromRGBO(0, 166, 80, 0.1),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Icon(Icons.receipt_long, color: vertCoris, size: 22),
@@ -1440,7 +1437,7 @@ class _FlexEmprunteurPageState extends State<FlexEmprunteurPage> {
               _buildPrimeRow("Prime Perte d'emploi", result!['primePerteEmploi']),
 
             const SizedBox(height: 16),
-            Container(height: 1, color: vertCoris.withOpacity(0.3)),
+            Container(height: 1, color: Color.fromRGBO(0, 166, 80, 0.3)),
             const SizedBox(height: 16),
 
             Container(
@@ -1449,7 +1446,7 @@ class _FlexEmprunteurPageState extends State<FlexEmprunteurPage> {
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: vertCoris.withOpacity(0.1)),
+                border: Border.all(color: Color.fromRGBO(0, 166, 80, 0.1)),
               ),
               child: Column(
                 children: [
@@ -1484,47 +1481,46 @@ class _FlexEmprunteurPageState extends State<FlexEmprunteurPage> {
               ),
             ),
             const SizedBox(height: 16),
-            // Dans _buildResultCard, remplacer le bouton "Souscrire" actuel par :
-SizedBox(
-  width: double.infinity,
-  height: 48,
-  child: ElevatedButton(
-    onPressed: () {
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (context) => SouscriptionFlexPage(
-            simulationData: {
-              'typePret': typePret,
-              'capital': _parseDouble(_capitalController.text.replaceAll(' ', '')),
-              'duree': _parseInt(_dureeController.text.replaceAll(' ', '')),
-              'dureeType': dureeType,
-              'garantiePrevoyance': garantiePrevoyance,
-              'capitalPrevoyance': garantiePrevoyance ? _parseDouble(_capitalPrevoyanceController.text.replaceAll(' ', '')) : 0,
-              'garantiePerteEmploi': garantiePerteEmploi,
-              'capitalPerteEmploi': garantiePerteEmploi ? _parseDouble(_capitalPerteEmploiController.text.replaceAll(' ', '')) : 0,
-            },
-          ),
-        ),
-      );
-    },
-    style: ElevatedButton.styleFrom(
-      backgroundColor: vertCoris,
-      foregroundColor: Colors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-      ),
-      elevation: 4,
-    ),
-    child: const Text(
-      "Souscrire",
-      style: TextStyle(
-        fontSize: 16,
-        fontWeight: FontWeight.w600,
-      ),
-    ),
-  ),
-),
+            SizedBox(
+              width: double.infinity,
+              height: 48,
+              child: ElevatedButton(
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => SouscriptionFlexPage(
+                        simulationData: {
+                          'typePret': typePret,
+                          'capital': _parseDouble(_capitalController.text.replaceAll(' ', '')),
+                          'duree': _parseInt(_dureeController.text.replaceAll(' ', '')),
+                          'dureeType': dureeType,
+                          'garantiePrevoyance': garantiePrevoyance,
+                          'capitalPrevoyance': garantiePrevoyance ? _parseDouble(_capitalPrevoyanceController.text.replaceAll(' ', '')) : 0,
+                          'garantiePerteEmploi': garantiePerteEmploi,
+                          'capitalPerteEmploi': garantiePerteEmploi ? _parseDouble(_capitalPerteEmploiController.text.replaceAll(' ', '')) : 0,
+                        },
+                      ),
+                    ),
+                  );
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: vertCoris,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  elevation: 4,
+                ),
+                child: const Text(
+                  "Souscrire",
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
           ],
         ),
       ),
@@ -1588,11 +1584,11 @@ SizedBox(
             hintStyle: TextStyle(
               fontSize: MediaQuery.of(context).size.width * 0.035,
             ),
-            prefixIcon: Icon(icon, color: bleuCoris.withOpacity(0.7)),
+            prefixIcon: Icon(icon, color: Color.fromRGBO(0, 43, 107, 0.7)),
             suffixText: suffix,
-            suffixStyle: TextStyle(color: bleuCoris.withOpacity(0.7)),
+            suffixStyle: TextStyle(color: Color.fromRGBO(0, 43, 107, 0.7)),
             filled: true,
-            fillColor: bleuClair.withOpacity(0.3),
+            fillColor: Color.fromRGBO(232, 244, 253, 0.3),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
               borderSide: BorderSide.none,
@@ -1631,10 +1627,10 @@ SizedBox(
           isExpanded: true,
           decoration: InputDecoration(
             prefixIcon: (icon != null)
-                ? Icon(icon, color: bleuCoris.withOpacity(0.7))
+                ? Icon(icon, color: Color.fromRGBO(0, 43, 107, 0.7))
                 : null,
             filled: true,
-            fillColor: bleuClair.withOpacity(0.3),
+            fillColor: Color.fromRGBO(232, 244, 253, 0.3),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
               borderSide: BorderSide.none,

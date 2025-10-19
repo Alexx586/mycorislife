@@ -2,12 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:mycorislife/services/subscription_service.dart';
 import 'package:mycorislife/models/subscription.dart';
+import 'package:mycorislife/features/client/presentation/screens/contrat_detail_page.dart';
 
 class ContratsPage extends StatefulWidget {
-  const ContratsPage({Key? key}) : super(key: key);
+  const ContratsPage({super.key});
 
   @override
-  _ContratsPageState createState() => _ContratsPageState();
+  State<ContratsPage> createState() => _ContratsPageState();
 }
 
 class _ContratsPageState extends State<ContratsPage> with TickerProviderStateMixin {
@@ -44,30 +45,38 @@ class _ContratsPageState extends State<ContratsPage> with TickerProviderStateMix
   Future<void> _loadContrats() async {
     try {
       final result = await _service.getContrats();
+      if (!mounted) return;
+      
       setState(() {
         contrats = result;
         isLoading = false;
       });
       _animationController.forward();
     } catch (e) {
+      if (!mounted) return;
+      
       setState(() => isLoading = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: const Row(
-            children: [
-              Icon(Icons.error_outline, color: Colors.white),
-              SizedBox(width: 12),
-              Text("Erreur lors du chargement des contrats"),
-            ],
-          ),
-          backgroundColor: const Color(0xFFEF4444),
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-        ),
-      );
+      _showErrorSnackBar();
     }
+  }
+
+  void _showErrorSnackBar() {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: const Row(
+          children: [
+            Icon(Icons.error_outline, color: Colors.white),
+            SizedBox(width: 12),
+            Text("Erreur lors du chargement des contrats"),
+          ],
+        ),
+        backgroundColor: const Color(0xFFEF4444),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+        ),
+      ),
+    );
   }
 
   String _formatDate(dynamic dateValue) {
@@ -94,21 +103,25 @@ class _ContratsPageState extends State<ContratsPage> with TickerProviderStateMix
 
   Color _getBadgeColor(String produit) {
     if (produit.toLowerCase().contains('solidarite')) {
-      return const Color(0xFF002B6B); // Bleu Coris
+      return const Color(0xFF002B6B);
     } else if (produit.toLowerCase().contains('emprunteur')) {
-      return const Color(0xFFEF4444); // Rouge moderne
+      return const Color(0xFFEF4444);
     } else if (produit.toLowerCase().contains('etude')) {
-      return const Color(0xFF8B5CF6); // Violet moderne
+      return const Color(0xFF8B5CF6);
     } else if (produit.toLowerCase().contains('retraite')) {
-      return const Color(0xFF10B981); // Vert moderne
+      return const Color(0xFF10B981);
+    } else if (produit.toLowerCase().contains('serenite')) {
+      return const Color(0xFFF59E0B);
+    } else if (produit.toLowerCase().contains('familis')) {
+      return const Color(0xFFEC4899);
     } else {
-      return const Color(0xFF002B6B); // Bleu Coris par défaut
+      return const Color(0xFF002B6B); 
     }
   }
 
   LinearGradient _getBadgeGradient(String produit) {
-    Color primary = _getBadgeColor(produit);
-    Color secondary = Color.lerp(primary, Colors.white, 0.1)!;
+    final Color primary = _getBadgeColor(produit);
+    final Color secondary = Color.lerp(primary, Colors.white, 0.1)!;
     
     return LinearGradient(
       colors: [primary, secondary],
@@ -126,8 +139,12 @@ class _ContratsPageState extends State<ContratsPage> with TickerProviderStateMix
       return 'CORIS ÉTUDE';
     } else if (produit.toLowerCase().contains('retraite')) {
       return 'CORIS RETRAITE';
+    } else if (produit.toLowerCase().contains('serenite')) {
+      return 'CORIS SÉRÉNITÉ';
+    } else if (produit.toLowerCase().contains('familis')) {
+      return 'CORIS FAMILIS';
     } else {
-      return 'EPARGNE BONUS';
+      return 'ÉPARGNE BONUS';
     }
   }
 
@@ -140,13 +157,16 @@ class _ContratsPageState extends State<ContratsPage> with TickerProviderStateMix
       return Icons.school_outlined;
     } else if (produit.toLowerCase().contains('retraite')) {
       return Icons.savings_outlined;
+    } else if (produit.toLowerCase().contains('serenite')) {
+      return Icons.health_and_safety_outlined;
+    } else if (produit.toLowerCase().contains('familis')) {
+      return Icons.family_restroom_outlined;
     } else {
       return Icons.security_outlined;
     }
   }
 
   String _getContractStatus(Subscription contrat) {
-    // Logique pour déterminer le statut du contrat
     final dateEcheance = contrat.souscriptionData['dateEcheance'];
     if (dateEcheance != null) {
       try {
@@ -232,10 +252,10 @@ class _ContratsPageState extends State<ContratsPage> with TickerProviderStateMix
           ),
           Text(
             "${contrats.length} contrat${contrats.length > 1 ? 's' : ''}",
-            style: TextStyle(
+            style: const TextStyle(
               fontWeight: FontWeight.w400,
               fontSize: 13,
-              color: Colors.white.withOpacity(0.8),
+              color: Color(0xCCFFFFFF),
             ),
           ),
         ],
@@ -243,10 +263,10 @@ class _ContratsPageState extends State<ContratsPage> with TickerProviderStateMix
       leading: Container(
         margin: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: Colors.white.withOpacity(0.15),
+          color: const Color(0x26FFFFFF),
           borderRadius: BorderRadius.circular(10),
           border: Border.all(
-            color: Colors.white.withOpacity(0.2),
+            color: const Color(0x33FFFFFF),
             width: 1,
           ),
         ),
@@ -259,10 +279,10 @@ class _ContratsPageState extends State<ContratsPage> with TickerProviderStateMix
         Container(
           margin: const EdgeInsets.only(right: 16, top: 12, bottom: 12),
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.15),
+            color: const Color(0x26FFFFFF),
             borderRadius: BorderRadius.circular(10),
             border: Border.all(
-              color: Colors.white.withOpacity(0.2),
+              color: const Color(0x33FFFFFF),
               width: 1,
             ),
           ),
@@ -421,7 +441,7 @@ class _ContratsPageState extends State<ContratsPage> with TickerProviderStateMix
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF0F172A).withOpacity(0.03),
+            color: const Color(0xFF0F172A).withAlpha(8), // 0.03 opacity
             blurRadius: 6,
             offset: const Offset(0, 1),
           ),
@@ -477,7 +497,7 @@ class _ContratsPageState extends State<ContratsPage> with TickerProviderStateMix
                               vertical: 2,
                             ),
                             decoration: BoxDecoration(
-                              color: _getBadgeColor(contrat.produitNom).withOpacity(0.1),
+                              color: _getBadgeColor(contrat.produitNom).withAlpha(26), // 0.1 opacity
                               borderRadius: BorderRadius.circular(4),
                             ),
                             child: Text(
@@ -496,7 +516,7 @@ class _ContratsPageState extends State<ContratsPage> with TickerProviderStateMix
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                       decoration: BoxDecoration(
-                        color: _getStatusColor(status).withOpacity(0.1),
+                        color: _getStatusColor(status).withAlpha(26), // 0.1 opacity
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Text(
@@ -549,10 +569,10 @@ class _ContratsPageState extends State<ContratsPage> with TickerProviderStateMix
                   ),
                   child: Row(
                     children: [
-                      Icon(
+                      const Icon(
                         Icons.calendar_today_outlined,
                         size: 14,
-                        color: const Color(0xFF64748B),
+                        color: Color(0xFF64748B),
                       ),
                       const SizedBox(width: 6),
                       Text(
@@ -658,7 +678,7 @@ class _ContratsPageState extends State<ContratsPage> with TickerProviderStateMix
         );
       default:
         return ElevatedButton(
-          onPressed: () => _showContractDetails(contrat),
+          onPressed: () => _handleContractTap(contrat),
           style: ElevatedButton.styleFrom(
             backgroundColor: const Color(0xFF002B6B),
             foregroundColor: Colors.white,
@@ -681,27 +701,13 @@ class _ContratsPageState extends State<ContratsPage> with TickerProviderStateMix
   }
 
   void _handleContractTap(Subscription contrat) {
-    HapticFeedback.lightImpact();
-    
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Row(
-          children: [
-            Icon(
-              _getProductIcon(contrat.produitNom),
-              color: Colors.white,
-              size: 20,
-            ),
-            const SizedBox(width: 12),
-            Text("Ouverture de: ${_getBadgeText(contrat.produitNom)}"),
-          ],
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => ContratDetailPage(
+          subscriptionId: contrat.id,
+          contractNumber: _getContractNumber(contrats.indexOf(contrat)),
         ),
-        backgroundColor: _getBadgeColor(contrat.produitNom),
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
-        duration: const Duration(seconds: 2),
       ),
     );
   }
@@ -732,34 +738,16 @@ class _ContratsPageState extends State<ContratsPage> with TickerProviderStateMix
     );
   }
 
-  void _showContractDetails(Subscription contrat) {
-    HapticFeedback.lightImpact();
-    
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: const Row(
-          children: [
-            Icon(
-              Icons.info_outline,
-              color: Colors.white,
-              size: 20,
-            ),
-            SizedBox(width: 12),
-            Text("Ouverture des détails du contrat..."),
-          ],
-        ),
-        backgroundColor: const Color(0xFF002B6B),
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
-        duration: const Duration(seconds: 2),
-      ),
-    );
-  }
-
   void _showFilterMenu() {
-    final filters = ['Tous', 'CORIS SOLIDARITÉ', 'FLEX EMPRUNTEUR', 'CORIS ÉTUDE', 'CORIS RETRAITE', 'EPARGNE BONUS'];
+    final filters = [
+      'Tous', 
+      'CORIS SOLIDARITÉ', 
+      'FLEX EMPRUNTEUR', 
+      'CORIS ÉTUDE', 
+      'CORIS RETRAITE',
+      'CORIS SÉRÉNITÉ',
+      'CORIS FAMILIS'
+    ];
     
     showModalBottomSheet(
       context: context,

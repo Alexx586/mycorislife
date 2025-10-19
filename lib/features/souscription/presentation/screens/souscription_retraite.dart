@@ -13,12 +13,13 @@ enum Periode { mensuel, trimestriel, semestriel, annuel }
 
 class SouscriptionRetraitePage extends StatefulWidget {
   final Map<String, dynamic>? simulationData;
-const SouscriptionRetraitePage({super.key, this.simulationData});
+  const SouscriptionRetraitePage({super.key, this.simulationData});
+
   @override
-  State<SouscriptionRetraitePage> createState() => _SouscriptionRetraitePageState();
+  SouscriptionRetraitePageState createState() => SouscriptionRetraitePageState();
 }
 
-class _SouscriptionRetraitePageState extends State<SouscriptionRetraitePage>
+class SouscriptionRetraitePageState extends State<SouscriptionRetraitePage>
     with TickerProviderStateMixin {
   // Charte graphique CORIS
   static const Color bleuCoris = Color(0xFF002B6B);
@@ -141,11 +142,11 @@ class _SouscriptionRetraitePageState extends State<SouscriptionRetraitePage>
    
     // Initialisation des animations
     _animationController = AnimationController(
-      duration: Duration(milliseconds: 800),
+      duration: const Duration(milliseconds: 800),
       vsync: this,
     );
     _progressController = AnimationController(
-      duration: Duration(milliseconds: 1000),
+      duration: const Duration(milliseconds: 1000),
       vsync: this,
     );
     _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
@@ -246,22 +247,24 @@ class _SouscriptionRetraitePageState extends State<SouscriptionRetraitePage>
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
         if (data['success'] == true) {
-          setState(() {
-            _userData = data['user'];
-            // Extraire la date de naissance et calculer l'âge
-            if (_userData['date_naissance'] != null) {
-              _dateNaissance = DateTime.parse(_userData['date_naissance']);
-              final maintenant = DateTime.now();
-              _age = maintenant.year - _dateNaissance!.year;
-              if (maintenant.month < _dateNaissance!.month ||
-                  (maintenant.month == _dateNaissance!.month && maintenant.day < _dateNaissance!.day)) {
-                _age--;
+          if (mounted) {
+            setState(() {
+              _userData = data['user'];
+              // Extraire la date de naissance et calculer l'âge
+              if (_userData['date_naissance'] != null) {
+                _dateNaissance = DateTime.parse(_userData['date_naissance']);
+                final maintenant = DateTime.now();
+                _age = maintenant.year - _dateNaissance!.year;
+                if (maintenant.month < _dateNaissance!.month ||
+                    (maintenant.month == _dateNaissance!.month && maintenant.day < _dateNaissance!.day)) {
+                  _age--;
+                }
               }
+            });
+            // Effectuer le calcul après le chargement des données
+            if (_age > 0) {
+              _effectuerCalcul();
             }
-          });
-          // Effectuer le calcul après le chargement des données
-          if (_age > 0) {
-            _effectuerCalcul();
           }
         }
       }
@@ -352,31 +355,33 @@ class _SouscriptionRetraitePageState extends State<SouscriptionRetraitePage>
 
     setState(() {});
     await Future.delayed(const Duration(milliseconds: 300));
-    setState(() {
-      String periodiciteKey = _getPeriodiciteKey();
-    
-      double prime = 0.0;
-      double capital = 0.0;
-      if (_currentSimulation == SimulationType.parPrime) {
-        prime = double.tryParse(_primeController.text.replaceAll(' ', '')) ?? 0;
-        if (prime <= 0) return;
+    if (mounted) {
+      setState(() {
+        String periodiciteKey = _getPeriodiciteKey();
       
-        capital = calculateCapital(_dureeEnAnnees, periodiciteKey, prime);
-        if (capital == -1) {
-          capital = 0;
+        double prime = 0.0;
+        double capital = 0.0;
+        if (_currentSimulation == SimulationType.parPrime) {
+          prime = double.tryParse(_primeController.text.replaceAll(' ', '')) ?? 0;
+          if (prime <= 0) return;
+        
+          capital = calculateCapital(_dureeEnAnnees, periodiciteKey, prime);
+          if (capital == -1) {
+            capital = 0;
+          }
+        } else {
+          capital = double.tryParse(_capitalController.text.replaceAll(' ', '')) ?? 0;
+          if (capital <= 0) return;
+        
+          prime = calculatePremium(_dureeEnAnnees, periodiciteKey, capital);
+          if (prime == -1) {
+            prime = 0;
+          }
         }
-      } else {
-        capital = double.tryParse(_capitalController.text.replaceAll(' ', '')) ?? 0;
-        if (capital <= 0) return;
-      
-        prime = calculatePremium(_dureeEnAnnees, periodiciteKey, capital);
-        if (prime == -1) {
-          prime = 0;
-        }
-      }
-      _calculatedPrime = prime;
-      _calculatedCapital = capital;
-    });
+        _calculatedPrime = prime;
+        _calculatedCapital = capital;
+      });
+    }
   }
 
   void _selectDateEffet() async {
@@ -387,13 +392,15 @@ class _SouscriptionRetraitePageState extends State<SouscriptionRetraitePage>
       lastDate: DateTime(2100),
     );
     if (picked != null) {
-      setState(() {
-        _dateEffetContrat = picked;
-        // Calculer la date d'échéance
-        final duree = int.tryParse(_dureeController.text) ?? 0;
-        final dureeAnnees = _selectedUnite == 'années' ? duree : duree ~/ 12;
-        _dateEcheanceContrat = picked.add(Duration(days: dureeAnnees * 365));
-      });
+      if (mounted) {
+        setState(() {
+          _dateEffetContrat = picked;
+          // Calculer la date d'échéance
+          final duree = int.tryParse(_dureeController.text) ?? 0;
+          final dureeAnnees = _selectedUnite == 'années' ? duree : duree ~/ 12;
+          _dateEcheanceContrat = picked.add(Duration(days: dureeAnnees * 365));
+        });
+      }
     }
   }
 
@@ -452,27 +459,33 @@ class _SouscriptionRetraitePageState extends State<SouscriptionRetraitePage>
         allowedExtensions: ['pdf', 'jpg', 'jpeg', 'png'],
       );
       if (result != null) {
-        setState(() => _pieceIdentite = File(result.files.single.path!));
-        _showSuccessSnackBar('Document ajouté avec succès');
+        if (mounted) {
+          setState(() => _pieceIdentite = File(result.files.single.path!));
+          _showSuccessSnackBar('Document ajouté avec succès');
+        }
       }
     } catch (e) {
-      _showErrorSnackBar('Erreur lors de la sélection du fichier');
+      if (mounted) {
+        _showErrorSnackBar('Erreur lors de la sélection du fichier');
+      }
     }
   }
 
   void _showErrorSnackBar(String message) {
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Row(children: [Icon(Icons.error_outline, color: blanc), const SizedBox(width: 12), Text(message)]),
+        content: Row(children: [const Icon(Icons.error_outline, color: blanc), const SizedBox(width: 12), Text(message)]),
         backgroundColor: rougeCoris,
       ),
     );
   }
 
   void _showSuccessSnackBar(String message) {
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Row(children: [Icon(Icons.check_circle, color: blanc), const SizedBox(width: 12), Text(message)]),
+        content: Row(children: [const Icon(Icons.check_circle, color: blanc), const SizedBox(width: 12), Text(message)]),
         backgroundColor: vertSucces,
       ),
     );
@@ -575,13 +588,13 @@ class _SouscriptionRetraitePageState extends State<SouscriptionRetraitePage>
                         children: [
                           Row(
                             children: [
-                              Icon(Icons.emoji_people_outlined, color: blanc, size: 28),
+                              const Icon(Icons.emoji_people_outlined, color: blanc, size: 28),
                               const SizedBox(width: 12),
-                              Text('CORIS RETRAITE', style: TextStyle(color: blanc, fontSize: 22, fontWeight: FontWeight.w700, letterSpacing: 0.5)),
+                              Text('CORIS RETRAITE', style: const TextStyle(color: blanc, fontSize: 22, fontWeight: FontWeight.w700, letterSpacing: 0.5)),
                             ],
                           ),
                           const SizedBox(height: 8),
-                          Text('Préparez sereinement votre retraite', style: TextStyle(color: blanc.withOpacity(0.9), fontSize: 14, fontWeight: FontWeight.w400)),
+                          Text('Préparez sereinement votre retraite', style: TextStyle(color: blanc.withValues(alpha: 0.9), fontSize: 14, fontWeight: FontWeight.w400)),
                           const SizedBox(height: 16),
                         ],
                       ),
@@ -589,7 +602,7 @@ class _SouscriptionRetraitePageState extends State<SouscriptionRetraitePage>
                   ),
                 ),
               ),
-              leading: IconButton(icon: Icon(Icons.arrow_back_ios, color: blanc), onPressed: () => Navigator.pop(context)),
+              leading: IconButton(icon: const Icon(Icons.arrow_back_ios, color: blanc), onPressed: () => Navigator.pop(context)),
             ),
             SliverToBoxAdapter(child: Container(margin: const EdgeInsets.all(20), child: _buildModernProgressIndicator())),
           ];
@@ -653,7 +666,7 @@ class _SouscriptionRetraitePageState extends State<SouscriptionRetraitePage>
                   contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
                   hintText: '00 00 00 00',
                   hintStyle: const TextStyle(fontSize: 14),
-                  prefixIcon: Icon(Icons.phone_outlined, size: 20, color: bleuCoris.withOpacity(0.7)),
+                  prefixIcon: Icon(Icons.phone_outlined, size: 20, color: bleuCoris.withValues(alpha: 0.7)),
                   filled: true,
                   fillColor: fondCarte,
                   border: OutlineInputBorder(
@@ -685,11 +698,11 @@ class _SouscriptionRetraitePageState extends State<SouscriptionRetraitePage>
   Widget _buildModernProgressIndicator() {
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(color: blanc, borderRadius: BorderRadius.circular(16), boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 20, offset: const Offset(0, 4))]),
+      decoration: BoxDecoration(color: blanc, borderRadius: BorderRadius.circular(16), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 20, offset: const Offset(0, 4))]),
       child: Row(children: [
         for (int i = 0; i < 3; i++) ...[
           Expanded(child: Column(children: [
-            Container(width: 36, height: 36, decoration: BoxDecoration(color: i <= _currentStep ? bleuCoris : grisLeger, shape: BoxShape.circle, boxShadow: i <= _currentStep ? [BoxShadow(color: bleuCoris.withOpacity(0.3), blurRadius: 8, offset: const Offset(0, 2))] : null), child: Icon(i == 0 ? Icons.account_balance_wallet : i == 1 ? Icons.person_add : Icons.check_circle, color: i <= _currentStep ? blanc : grisTexte, size: 20)),
+            Container(width: 36, height: 36, decoration: BoxDecoration(color: i <= _currentStep ? bleuCoris : grisLeger, shape: BoxShape.circle, boxShadow: i <= _currentStep ? [BoxShadow(color: bleuCoris.withValues(alpha: 0.3), blurRadius: 8, offset: const Offset(0, 2))] : null), child: Icon(i == 0 ? Icons.account_balance_wallet : i == 1 ? Icons.person_add : Icons.check_circle, color: i <= _currentStep ? blanc : grisTexte, size: 20)),
             const SizedBox(height: 6),
             Text(i == 0 ? 'Simulation' : i == 1 ? 'Informations' : 'Validation', style: TextStyle(fontSize: 11, fontWeight: i <= _currentStep ? FontWeight.w600 : FontWeight.w400, color: i <= _currentStep ? bleuCoris : grisTexte)),
           ])),
@@ -714,14 +727,14 @@ class _SouscriptionRetraitePageState extends State<SouscriptionRetraitePage>
                   // Carte de simulation
                   Container(
                     width: double.infinity,
-                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.1), blurRadius: 12, offset: const Offset(0, 6))]),
+                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.1), blurRadius: 12, offset: const Offset(0, 6))]),
                     child: Padding(
                       padding: const EdgeInsets.all(20),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Row(children: [
-                            Container(padding: const EdgeInsets.all(8), decoration: BoxDecoration(color: bleuCoris.withOpacity(0.1), borderRadius: BorderRadius.circular(10))),
+                            Container(padding: const EdgeInsets.all(8), decoration: BoxDecoration(color: bleuCoris.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(10))),
                             const SizedBox(width: 12),
                             Text("Souscrire à CORIS RETRAITE", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: bleuCoris)),
                           ]),
@@ -778,7 +791,7 @@ class _SouscriptionRetraitePageState extends State<SouscriptionRetraitePage>
                 contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
                 hintText: 'Sélectionner une date',
                 hintStyle: const TextStyle(fontSize: 14),
-                prefixIcon: Icon(Icons.calendar_today, size: 20, color: bleuCoris.withOpacity(0.7)),
+                prefixIcon: Icon(Icons.calendar_today, size: 20, color: bleuCoris.withValues(alpha: 0.7)),
                 filled: true,
                 fillColor: fondCarte,
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
@@ -796,12 +809,12 @@ class _SouscriptionRetraitePageState extends State<SouscriptionRetraitePage>
 
   Widget _buildSimulationTypeDropdown() {
     return Container(
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.1), blurRadius: 10, offset: const Offset(0, 5))]),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.1), blurRadius: 10, offset: const Offset(0, 5))]),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16.0),
         child: DropdownButtonFormField<String>(
           value: _selectedSimulationType,
-          decoration: InputDecoration(border: InputBorder.none, labelText: 'Mode de souscription', ),
+          decoration: const InputDecoration(border: InputBorder.none, labelText: 'Mode de souscription', ),
           items: const [DropdownMenuItem(value: 'Par Prime', child: Text('Saisir la Prime')), DropdownMenuItem(value: 'Par Capital', child: Text('Saisir le Capital'))],
           onChanged: _onSimulationTypeChanged,
         ),
@@ -820,7 +833,7 @@ class _SouscriptionRetraitePageState extends State<SouscriptionRetraitePage>
           keyboardType: TextInputType.number,
           decoration: InputDecoration(
             isDense: true, contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14), hintText: 'Ex: 1 000 000', hintStyle: const TextStyle(fontSize: 14),
-            prefixIcon: Icon(Icons.monetization_on, size: 20, color: bleuCoris.withOpacity(0.7)), suffixText: 'FCFA', filled: true, fillColor: fondCarte,
+            prefixIcon: Icon(Icons.monetization_on, size: 20, color: bleuCoris.withValues(alpha: 0.7)), suffixText: 'FCFA', filled: true, fillColor: fondCarte,
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
             focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: bleuCoris, width: 1.5)),
           ),
@@ -842,7 +855,7 @@ class _SouscriptionRetraitePageState extends State<SouscriptionRetraitePage>
               keyboardType: TextInputType.number,
               decoration: InputDecoration(
                 isDense: true, contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14), hintText: 'Saisir la durée', hintStyle: const TextStyle(fontSize: 14),
-                prefixIcon: Icon(Icons.calendar_month, size: 20, color: bleuCoris.withOpacity(0.7)), filled: true, fillColor: fondCarte,
+                prefixIcon: Icon(Icons.calendar_month, size: 20, color: bleuCoris.withValues(alpha: 0.7)), filled: true, fillColor: fondCarte,
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
                 focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: bleuCoris, width: 1.5)),
               ),
@@ -866,7 +879,7 @@ class _SouscriptionRetraitePageState extends State<SouscriptionRetraitePage>
 
   Widget _buildPeriodiciteDropdown() {
     return Container(
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.1), blurRadius: 10, offset: const Offset(0, 5))]),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.1), blurRadius: 10, offset: const Offset(0, 5))]),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16.0),
         child: DropdownButtonFormField<Periode>(
@@ -983,7 +996,7 @@ class _SouscriptionRetraitePageState extends State<SouscriptionRetraitePage>
 
   Widget _buildFormSection(String title, IconData icon, List<Widget> children) {
     return Container(
-      padding: const EdgeInsets.all(20), decoration: BoxDecoration(color: blanc, borderRadius: BorderRadius.circular(16), boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10, offset: const Offset(0, 2))]),
+      padding: const EdgeInsets.all(20), decoration: BoxDecoration(color: blanc, borderRadius: BorderRadius.circular(16), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 10, offset: const Offset(0, 2))]),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [Icon(icon, color: bleuCoris, size: 20), const SizedBox(width: 12), Text(title, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: bleuCoris))]),
         const SizedBox(height: 16), ...children,
@@ -995,7 +1008,7 @@ class _SouscriptionRetraitePageState extends State<SouscriptionRetraitePage>
     return TextFormField(
       controller: controller, keyboardType: keyboardType,
       decoration: InputDecoration(
-        labelText: label, prefixIcon: Container(margin: const EdgeInsets.all(8), padding: const EdgeInsets.all(8), decoration: BoxDecoration(color: bleuCoris.withOpacity(0.1), borderRadius: BorderRadius.circular(8)), child: Icon(icon, color: bleuCoris, size: 20)),
+        labelText: label, prefixIcon: Container(margin: const EdgeInsets.all(8), padding: const EdgeInsets.all(8), decoration: BoxDecoration(color: bleuCoris.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(8)), child: Icon(icon, color: bleuCoris, size: 20)),
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: grisLeger)), enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: grisLeger)),
         focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: bleuCoris, width: 2)), filled: true, fillColor: fondCarte, contentPadding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
       ),
@@ -1007,7 +1020,7 @@ class _SouscriptionRetraitePageState extends State<SouscriptionRetraitePage>
     return DropdownButtonFormField<String>(
       value: value, onChanged: onChanged,
       decoration: InputDecoration(
-        labelText: label, prefixIcon: Container(margin: const EdgeInsets.all(8), padding: const EdgeInsets.all(8), decoration: BoxDecoration(color: bleuCoris.withOpacity(0.1), borderRadius: BorderRadius.circular(8)), child: Icon(icon, color: bleuCoris, size: 20)),
+        labelText: label, prefixIcon: Container(margin: const EdgeInsets.all(8), padding: const EdgeInsets.all(8), decoration: BoxDecoration(color: bleuCoris.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(8)), child: Icon(icon, color: bleuCoris, size: 20)),
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: grisLeger)), enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: grisLeger)),
         focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: bleuCoris, width: 2)), filled: true, fillColor: fondCarte, contentPadding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
       ),
@@ -1018,7 +1031,7 @@ class _SouscriptionRetraitePageState extends State<SouscriptionRetraitePage>
 
   Widget _buildDocumentUploadSection() {
     return Container(
-      padding: const EdgeInsets.all(20), decoration: BoxDecoration(color: blanc, borderRadius: BorderRadius.circular(16), boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10, offset: const Offset(0, 2))]),
+      padding: const EdgeInsets.all(20), decoration: BoxDecoration(color: blanc, borderRadius: BorderRadius.circular(16), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 10, offset: const Offset(0, 2))]),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [Icon(Icons.document_scanner, color: bleuCoris, size: 20), const SizedBox(width: 12), Text('Pièce d\'identité', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: bleuCoris))]),
         const SizedBox(height: 16),
@@ -1027,8 +1040,8 @@ class _SouscriptionRetraitePageState extends State<SouscriptionRetraitePage>
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 300), width: double.infinity, padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              color: _pieceIdentite != null ? vertSucces.withOpacity(0.1) : bleuCoris.withOpacity(0.05), borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: _pieceIdentite != null ? vertSucces : bleuCoris.withOpacity(0.3), width: 2),
+              color: _pieceIdentite != null ? vertSucces.withValues(alpha: 0.1) : bleuCoris.withValues(alpha: 0.05), borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: _pieceIdentite != null ? vertSucces : bleuCoris.withValues(alpha: 0.3), width: 2),
             ),
             child: Column(children: [
               AnimatedSwitcher(duration: const Duration(milliseconds: 300), child: Icon(_pieceIdentite != null ? Icons.check_circle_outline : Icons.cloud_upload_outlined, size: 40, color: _pieceIdentite != null ? vertSucces : bleuCoris, key: ValueKey(_pieceIdentite != null))),
@@ -1107,7 +1120,7 @@ class _SouscriptionRetraitePageState extends State<SouscriptionRetraitePage>
       ]),
       const SizedBox(height: 20),
       Container(
-        padding: const EdgeInsets.all(16), decoration: BoxDecoration(color: orangeWarning.withOpacity(0.1), borderRadius: BorderRadius.circular(12), border: Border.all(color: orangeWarning.withOpacity(0.3))),
+        padding: const EdgeInsets.all(16), decoration: BoxDecoration(color: orangeWarning.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(12), border: Border.all(color: orangeWarning.withValues(alpha: 0.3))),
         child: Column(children: [
           Icon(Icons.info_outline, color: orangeWarning, size: 28), const SizedBox(height: 10),
           Text('Vérification Importante', style: TextStyle(fontWeight: FontWeight.w700, color: orangeWarning, fontSize: 14), textAlign: TextAlign.center),
@@ -1140,10 +1153,10 @@ class _SouscriptionRetraitePageState extends State<SouscriptionRetraitePage>
 
   Widget _buildRecapSection(String title, IconData icon, Color color, List<Widget> children) {
     return Container(
-      padding: const EdgeInsets.all(16), decoration: BoxDecoration(color: blanc, borderRadius: BorderRadius.circular(12), boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10, offset: const Offset(0, 2))]),
+      padding: const EdgeInsets.all(16), decoration: BoxDecoration(color: blanc, borderRadius: BorderRadius.circular(12), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 10, offset: const Offset(0, 2))]),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          Container(padding: const EdgeInsets.all(6), decoration: BoxDecoration(color: color.withOpacity(0.1), borderRadius: BorderRadius.circular(6)), child: Icon(icon, color: color, size: 18)),
+          Container(padding: const EdgeInsets.all(6), decoration: BoxDecoration(color: color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(6)), child: Icon(icon, color: color, size: 18)),
           const SizedBox(width: 10), Text(title, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: color)),
         ]), const SizedBox(height: 12), ...children,
       ]),
@@ -1189,7 +1202,7 @@ class _SouscriptionRetraitePageState extends State<SouscriptionRetraitePage>
 
   Widget _buildNavigationButtons() {
     return Container(
-      padding: const EdgeInsets.all(20), decoration: BoxDecoration(color: blanc, boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 20, offset: const Offset(0, -4))]),
+      padding: const EdgeInsets.all(20), decoration: BoxDecoration(color: blanc, boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 20, offset: const Offset(0, -4))]),
       child: SafeArea(
         child: Row(children: [
           if (_currentStep > 0) Expanded(
@@ -1206,7 +1219,7 @@ class _SouscriptionRetraitePageState extends State<SouscriptionRetraitePage>
           Expanded(
             child: ElevatedButton(
               onPressed: _currentStep == 2 ? _showPaymentOptions : _nextStep,
-              style: ElevatedButton.styleFrom(backgroundColor: bleuCoris, padding: const EdgeInsets.symmetric(vertical: 16), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)), elevation: 0, shadowColor: bleuCoris.withOpacity(0.3)),
+              style: ElevatedButton.styleFrom(backgroundColor: bleuCoris, padding: const EdgeInsets.symmetric(vertical: 16), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)), elevation: 0, shadowColor: bleuCoris.withValues(alpha: 0.3)),
               child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                 Text(_currentStep == 2 ? 'Finaliser' : 'Suivant', style: TextStyle(color: blanc, fontWeight: FontWeight.w700, fontSize: 16)),
                 const SizedBox(width: 8), Icon(_currentStep == 2 ? Icons.check : Icons.arrow_forward, color: blanc, size: 20),
@@ -1219,21 +1232,22 @@ class _SouscriptionRetraitePageState extends State<SouscriptionRetraitePage>
   }
 
   void _showPaymentOptions() {
-    showModalBottomSheet(context: context, isScrollControlled: true, backgroundColor: Colors.transparent, builder: (context) => _PaymentBottomSheet(onPayNow: _processPayment, onPayLater: _saveAsProposition));
+    if (mounted) {
+      showModalBottomSheet(context: context, isScrollControlled: true, backgroundColor: Colors.transparent, builder: (context) => PaymentBottomSheet(onPayNow: _processPayment, onPayLater: _saveAsProposition));
+    }
   }
 
-Future<void> _saveSubscriptionData() async {
+Future<int> _saveSubscriptionData() async {
   try {
     final subscriptionService = SubscriptionService();
     
-    // Format des données compatible avec le backend
     final subscriptionData = {
       'product_type': 'coris_retraite',
       'prime': _calculatedPrime,
       'capital': _calculatedCapital,
       'duree': int.parse(_dureeController.text),
       'duree_type': _selectedUnite,
-      'periodicite': _getPeriodeTextForDisplay().toLowerCase(), // Convertir en minuscules
+      'periodicite': _getPeriodeTextForDisplay().toLowerCase(),
       'beneficiaire': {
         'nom': _beneficiaireNomController.text.trim(),
         'contact': '$_selectedBeneficiaireIndicatif ${_beneficiaireContactController.text.trim()}',
@@ -1247,62 +1261,110 @@ Future<void> _saveSubscriptionData() async {
       'date_effet': _dateEffetContrat?.toIso8601String(),
       'date_echeance': _dateEcheanceContrat?.toIso8601String(),
       'piece_identite': _pieceIdentite?.path.split('/').last ?? '',
-      'status': 'proposition', // Utilisez la valeur exacte de l'enum PostgreSQL
+      // NE PAS inclure 'status' ici - il sera 'proposition' par défaut dans la base
     };
-
-    print('Données envoyées: ${jsonEncode(subscriptionData)}'); // Debug
 
     final response = await subscriptionService.createSubscription(subscriptionData);
     final responseData = jsonDecode(response.body);
     
-    print('Réponse du serveur: ${response.statusCode} - ${response.body}'); // Debug
-    
     if (response.statusCode != 201 || !responseData['success']) {
-      throw Exception(responseData['message'] ?? 'Erreur lors de la sauvegarde. Code: ${response.statusCode}');
+      throw Exception(responseData['message'] ?? 'Erreur lors de la sauvegarde');
     }
     
-    // Si l'upload de pièce d'identité est séparé
+    // RETOURNER l'ID de la souscription créée
+    return responseData['data']['id'];
     
   } catch (e) {
-    print('Erreur détaillée: $e'); // Debug
+    debugPrint('Erreur sauvegarde souscription: $e');
     rethrow;
   }
 }
-  void _processPayment(String paymentMethod) async {
-  showDialog(
-    context: context, 
-    barrierDismissible: false, 
-    builder: (context) => _LoadingDialog(paymentMethod: paymentMethod)
-  );
-  
+
+
+Future<void> _updatePaymentStatus(int subscriptionId, bool paymentSuccess, {String? paymentMethod}) async {
   try {
-    await _saveSubscriptionData();
-    await Future.delayed(const Duration(seconds: 3));
-    
-    // Mettre à jour le statut après paiement réussi
     final subscriptionService = SubscriptionService();
-    // Vous devrez récupérer l'ID de la souscription créée
-    // Pour l'instant, on suppose que la sauvegarde a réussi
+    final response = await subscriptionService.updatePaymentStatus(
+      subscriptionId, 
+      paymentSuccess,
+      paymentMethod: paymentMethod,
+    );
     
-    Navigator.pop(context);
-    _showSuccessDialog(true);
+    final responseData = jsonDecode(response.body);
+    
+    if (response.statusCode != 200 || !responseData['success']) {
+      throw Exception(responseData['message'] ?? 'Erreur lors de la mise à jour du statut');
+    }
+    
+    debugPrint('Statut mis à jour: ${paymentSuccess ? 'contrat' : 'proposition'}');
+    
   } catch (e) {
-    Navigator.pop(context);
-    _showErrorSnackBar('Erreur lors de la sauvegarde: ${e.toString()}');
+    debugPrint('Erreur mise à jour statut: $e');
+    rethrow;
   }
 }
 
+Future<bool> _simulatePayment(String paymentMethod) async {
+  // Simulation d'un délai de paiement
+  await Future.delayed(const Duration(seconds: 2));
+  
+  // Pour la démo, retournez true pour succès, false pour échec
+  return true; // Changez en false pour tester l'échec
+}
+
+
+  void _processPayment(String paymentMethod) async {
+  if (!mounted) return;
+  showDialog(
+    context: context, 
+    barrierDismissible: false, 
+    builder: (context) => LoadingDialog(paymentMethod: paymentMethod)
+  );
+ 
+  try {
+    // ÉTAPE 1: Sauvegarder la souscription (statut: 'proposition' par défaut)
+    final subscriptionId = await _saveSubscriptionData();
+    
+    // ÉTAPE 2: Simuler le paiement
+    final paymentSuccess = await _simulatePayment(paymentMethod);
+    
+    // ÉTAPE 3: Mettre à jour le statut selon le résultat du paiement
+    await _updatePaymentStatus(subscriptionId, paymentSuccess, paymentMethod: paymentMethod);
+    
+    if (mounted) {
+      Navigator.pop(context); // Fermer le loading
+      
+      if (paymentSuccess) {
+        _showSuccessDialog(true); // Contrat activé
+      } else {
+        _showErrorSnackBar('Paiement échoué. Votre proposition a été sauvegardée.');
+      }
+    }
+    
+  } catch (e) {
+    if (mounted) {
+      Navigator.pop(context);
+      _showErrorSnackBar('Erreur lors du traitement: $e');
+    }
+  }
+}
 void _saveAsProposition() async {
   try {
+    // Sauvegarde avec statut 'proposition' par défaut
     await _saveSubscriptionData();
-    _showSuccessDialog(false);
+    if (mounted) {
+      _showSuccessDialog(false);
+    }
   } catch (e) {
-    _showErrorSnackBar('Erreur lors de la sauvegarde: ${e.toString()}');
+    if (mounted) {
+      _showErrorSnackBar('Erreur lors de la sauvegarde: $e');
+    }
   }
 }
 
   void _showSuccessDialog(bool isPaid) {
-    showDialog(context: context, barrierDismissible: false, builder: (context) => _SuccessDialog(isPaid: isPaid));
+    if (!mounted) return;
+    showDialog(context: context, barrierDismissible: false, builder: (context) => SuccessDialog(isPaid: isPaid));
   }
 
   @override
@@ -1322,46 +1384,49 @@ void _saveAsProposition() async {
 }
 
 // Classes pour les dialogues
-class _LoadingDialog extends StatelessWidget {
+class LoadingDialog extends StatelessWidget {
   final String paymentMethod;
-  const _LoadingDialog({required this.paymentMethod});
+  const LoadingDialog({super.key, required this.paymentMethod});
+
   @override
   Widget build(BuildContext context) {
     return Dialog(backgroundColor: Colors.transparent, child: Container(
-      padding: const EdgeInsets.all(24), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.1), blurRadius: 20, offset: const Offset(0, 8))]),
+      padding: const EdgeInsets.all(24), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.1), blurRadius: 20, offset: const Offset(0, 8))]),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
-        Container(width: 60, height: 60, child: CircularProgressIndicator(color: Color(0xFF002B6B), strokeWidth: 3)),
-        const SizedBox(height: 20), Text('Traitement en cours', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Color(0xFF002B6B))),
-        const SizedBox(height: 8), Text('Paiement via $paymentMethod...', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF64748B), fontSize: 14)),
+        SizedBox(width: 60, height: 60, child: CircularProgressIndicator(color: Color(0xFF002B6B), strokeWidth: 3)),
+        const SizedBox(height: 20), const Text('Traitement en cours', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Color(0xFF002B6B))),
+        const SizedBox(height: 8), Text('Paiement via $paymentMethod...', textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFF64748B), fontSize: 14)),
       ]),
     ));
   }
 }
 
-class _SuccessDialog extends StatelessWidget {
+class SuccessDialog extends StatelessWidget {
   final bool isPaid;
-  const _SuccessDialog({required this.isPaid});
+  const SuccessDialog({super.key, required this.isPaid});
+
   @override
   Widget build(BuildContext context) {
     return Dialog(backgroundColor: Colors.transparent, child: Container(
-      padding: const EdgeInsets.all(24), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.1), blurRadius: 20, offset: const Offset(0, 8))]),
+      padding: const EdgeInsets.all(24), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.1), blurRadius: 20, offset: const Offset(0, 8))]),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
-        Container(width: 80, height: 80, decoration: BoxDecoration(color: isPaid ? Color(0xFF10B981).withOpacity(0.1) : Color(0xFFF59E0B).withOpacity(0.1), shape: BoxShape.circle), child: Icon(isPaid ? Icons.check_circle : Icons.schedule, color: isPaid ? Color(0xFF10B981) : Color(0xFFF59E0B), size: 40)),
+        Container(width: 80, height: 80, decoration: BoxDecoration(color: isPaid ? const Color(0xFF10B981).withValues(alpha: 0.1) : const Color(0xFFF59E0B).withValues(alpha: 0.1), shape: BoxShape.circle), child: Icon(isPaid ? Icons.check_circle : Icons.schedule, color: isPaid ? const Color(0xFF10B981) : const Color(0xFFF59E0B), size: 40)),
         const SizedBox(height: 20), Text(isPaid ? 'Souscription Réussie!' : 'Proposition Enregistrée!', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: Color(0xFF002B6B))),
-        const SizedBox(height: 12), Text(isPaid ? 'Félicitations! Votre contrat CORIS RETRAITE est maintenant actif. Vous recevrez un email de confirmation sous peu.' : 'Votre proposition a été enregistrée avec succès. Vous pouvez effectuer le paiement plus tard depuis votre espace client.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF64748B), fontSize: 14, height: 1.4)),
+        const SizedBox(height: 12), Text(isPaid ? 'Félicitations! Votre contrat CORIS RETRAITE est maintenant actif. Vous recevrez un email de confirmation sous peu.' : 'Votre proposition a été enregistrée avec succès. Vous pouvez effectuer le paiement plus tard depuis votre espace client.', textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFF64748B), fontSize: 14, height: 1.4)),
         const SizedBox(height: 24), SizedBox(width: double.infinity, child: ElevatedButton(onPressed: () => Navigator.of(context).popUntil((route) => route.isFirst), style: ElevatedButton.styleFrom(backgroundColor: Color(0xFF002B6B), padding: const EdgeInsets.symmetric(vertical: 16), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))), child: Text('Retour à l\'accueil', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600)))),
       ]),
     ));
   }
 }
 
-class _PaymentBottomSheet extends StatelessWidget {
+class PaymentBottomSheet extends StatelessWidget {
   final Function(String) onPayNow;
   final VoidCallback onPayLater;
-  const _PaymentBottomSheet({required this.onPayNow, required this.onPayLater});
+  const PaymentBottomSheet({super.key, required this.onPayNow, required this.onPayLater});
+
   @override
   Widget build(BuildContext context) {
-    return Container(decoration: BoxDecoration(color: Colors.white, borderRadius: const BorderRadius.vertical(top: Radius.circular(20)), boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.1), blurRadius: 20, offset: const Offset(0, -4))]), child: SafeArea(child: Padding(padding: const EdgeInsets.all(20), child: Column(mainAxisSize: MainAxisSize.min, children: [
+    return Container(decoration: BoxDecoration(color: Colors.white, borderRadius: const BorderRadius.vertical(top: Radius.circular(20)), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.1), blurRadius: 20, offset: const Offset(0, -4))]), child: SafeArea(child: Padding(padding: const EdgeInsets.all(20), child: Column(mainAxisSize: MainAxisSize.min, children: [
       Container(width: 40, height: 4, decoration: BoxDecoration(color: Colors.grey[300], borderRadius: BorderRadius.circular(2))), const SizedBox(height: 24),
       Row(children: [Icon(Icons.payment, color: Color(0xFF002B6B), size: 28), const SizedBox(width: 12), Text('Options de Paiement', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: Color(0xFF002B6B)))]),
       const SizedBox(height: 24), _buildPaymentOption('Wave', Icons.waves, Colors.blue, 'Paiement mobile sécurisé', () => onPayNow('Wave')), const SizedBox(height: 12),
@@ -1372,8 +1437,8 @@ class _PaymentBottomSheet extends StatelessWidget {
     ]))));
   }
   Widget _buildPaymentOption(String title, IconData icon, Color color, String subtitle, VoidCallback onTap) {
-    return InkWell(onTap: onTap, borderRadius: BorderRadius.circular(16), child: Container(width: double.infinity, padding: const EdgeInsets.all(20), decoration: BoxDecoration(color: Color(0xFFF8FAFC), borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.grey.withOpacity(0.2))), child: Row(children: [
-      Container(padding: const EdgeInsets.all(12), decoration: BoxDecoration(color: color.withOpacity(0.1), borderRadius: BorderRadius.circular(12)), child: Icon(icon, color: color, size: 24)),
+    return InkWell(onTap: onTap, borderRadius: BorderRadius.circular(16), child: Container(width: double.infinity, padding: const EdgeInsets.all(20), decoration: BoxDecoration(color: Color(0xFFF8FAFC), borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.grey.withValues(alpha: 0.2))), child: Row(children: [
+      Container(padding: const EdgeInsets.all(12), decoration: BoxDecoration(color: color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(12)), child: Icon(icon, color: color, size: 24)),
       const SizedBox(width: 16), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(title, style: TextStyle(fontWeight: FontWeight.w600, color: Color(0xFF002B6B), fontSize: 16)), const SizedBox(height: 4), Text(subtitle, style: TextStyle(color: Color(0xFF64748B), fontSize: 12))])),
       Icon(Icons.arrow_forward_ios, color: Color(0xFF64748B), size: 16),
     ])));

@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
- import 'package:mycorislife/features/souscription/presentation/screens/souscription_familis.dart';
-
+import 'package:mycorislife/features/souscription/presentation/screens/souscription_familis.dart';
 
 class SimulationFamilisScreen extends StatefulWidget {
-  const SimulationFamilisScreen({Key? key}) : super(key: key);
+  const SimulationFamilisScreen({super.key});
 
   @override
   State<SimulationFamilisScreen> createState() => _SimulationFamilisScreenState();
@@ -419,7 +418,7 @@ class _SimulationFamilisScreenState extends State<SimulationFamilisScreen> {
 
   };
 
-  @override
+   @override
   void dispose() {
     _capitalController.dispose();
     _dureeController.dispose();
@@ -434,7 +433,6 @@ class _SimulationFamilisScreenState extends State<SimulationFamilisScreen> {
     );
   }
 
-  // Formater l'entrée du montant avec séparateurs de milliers
   void _formatMontantInput() {
     final text = _capitalController.text.replaceAll(' ', '');
     if (text.isNotEmpty) {
@@ -467,91 +465,6 @@ class _SimulationFamilisScreenState extends State<SimulationFamilisScreen> {
       result = null;
       age = null;
     });
-  }
-
-  void _showSubscriptionDialog() {
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (BuildContext context) {
-        return Dialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-          ),
-          elevation: 16,
-          child: Container(
-            constraints: BoxConstraints(
-              maxWidth: MediaQuery.of(context).size.width * 0.9,
-            ),
-            padding: const EdgeInsets.all(28),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(20),
-              color: Colors.white,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: vertCoris.withOpacity(0.1),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    Icons.check_circle,
-                    size: 48,
-                    color: vertCoris,
-                  ),
-                ),
-                const SizedBox(height: 24),
-                const Text(
-                  'Demande de souscription',
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF002B6B),
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 16),
-                const Text(
-                  'Votre demande a été enregistrée. Un conseiller Coris vous contactera prochainement.',
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: Colors.black87,
-                    height: 1.5,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 28),
-                SizedBox(
-                  width: double.infinity,
-                  height: 48,
-                  child: ElevatedButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF002B6B),
-                      foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      elevation: 4,
-                    ),
-                    child: const Text(
-                      'Fermer',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
   }
 
   void _calculateAge() {
@@ -606,7 +519,10 @@ class _SimulationFamilisScreenState extends State<SimulationFamilisScreen> {
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: backgroundColor.withOpacity(0.1),
+                    color: Color.alphaBlend(
+                      backgroundColor.withAlpha(25),
+                      Colors.transparent,
+                    ),
                     shape: BoxShape.circle,
                   ),
                   child: Icon(
@@ -792,476 +708,472 @@ class _SimulationFamilisScreenState extends State<SimulationFamilisScreen> {
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [bleuCoris, bleuCoris.withOpacity(0.8)],
+          colors: [
+            bleuCoris,
+            Color.alphaBlend(
+              bleuCoris.withAlpha(204),
+              Colors.transparent,
+            ),
+          ],
         ),
         boxShadow: [
-        BoxShadow(
-          color: bleuCoris.withOpacity(0.3),
-          blurRadius: 15,
-          offset: const Offset(0, 8),
+          BoxShadow(
+            color: bleuCoris.withAlpha(76),
+            blurRadius: 15,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+          child: Row(
+            children: [
+              IconButton(
+                icon: const Icon(Icons.arrow_back, color: Colors.white, size: 24),
+                onPressed: () => Navigator.pop(context),
+              ),
+              const SizedBox(width: 12),
+              const Icon(Icons.family_restroom, color: Colors.white, size: 32),
+              const SizedBox(width: 12),
+              const Expanded(
+                child: Text(
+                  "CORIS FAMILIS",
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: grisClairBg,
+      body: Column(
+        children: [
+          _buildModernHeader(),
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                children: [
+                  Container(
+                    width: double.infinity,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withAlpha(25),
+                          blurRadius: 12,
+                          offset: const Offset(0, 6),
+                        ),
+                      ],
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(20),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(8),
+                                decoration: BoxDecoration(
+                                  color: bleuCoris.withAlpha(25),
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: Icon(Icons.settings, color: bleuCoris, size: 22),
+                              ),
+                              const SizedBox(width: 12),
+                              const Text(
+                                "Paramètres de simulation",
+                                style: TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.bold,
+                                  color: Color(0xFF002B6B),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 20),
+                          
+                          _buildCapitalField(),
+                          const SizedBox(height: 16),
+                          
+                          _buildPeriodiciteDropdown(),
+                          const SizedBox(height: 16),
+                          
+                          _buildDureeField(),
+                          const SizedBox(height: 16),
+                          
+                          _buildDateNaissanceField(),
+                          const SizedBox(height: 20),
+                          
+                          SizedBox(
+                            width: double.infinity,
+                            height: 50,
+                            child: ElevatedButton(
+                              onPressed: isLoading ? null : _simuler,
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: rougeCoris,
+                                foregroundColor: Colors.white,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                elevation: 4,
+                              ),
+                              child: isLoading
+                                  ? const SizedBox(
+                                      width: 20,
+                                      height: 20,
+                                      child: CircularProgressIndicator(
+                                        valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                                        strokeWidth: 2,
+                                      ),
+                                    )
+                                  : const Row(
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      children: [
+                                        Icon(Icons.play_circle_filled, size: 22),
+                                        SizedBox(width: 8),
+                                        Text(
+                                          "Simuler",
+                                          style: TextStyle(
+                                            fontSize: 16,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  
+                  const SizedBox(height: 20),
+                  
+                  if (result != null) _buildResultCard(),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPeriodiciteDropdown() {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withAlpha(25),
+            blurRadius: 10,
+            offset: const Offset(0, 5),
+          ),
+        ],
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16.0),
+        child: DropdownButtonFormField<String>(
+          value: periodicite,
+          decoration: const InputDecoration(
+            border: InputBorder.none,
+            prefixIcon: Icon(Icons.calendar_today, color: Color(0xFF002B6B)),
+            labelText: 'Périodicité',
+          ),
+          items: const [
+            DropdownMenuItem(
+              value: 'annuel',
+              child: Text('Paiement annuel'),
+            ),
+            DropdownMenuItem(
+              value: 'unique',
+              child: Text('Paiement unique'),
+            ),
+          ],
+          onChanged: (String? newValue) {
+            setState(() => periodicite = newValue!);
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCapitalField() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Capital à garantir',
+          style: TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
+            color: bleuCoris,
+          ),
+        ),
+        const SizedBox(height: 6),
+        TextField(
+          controller: _capitalController,
+          keyboardType: TextInputType.number,
+          onChanged: (value) => _formatMontantInput(),
+          decoration: InputDecoration(
+            isDense: true,
+            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+            hintText: 'Ex: 5 000 000',
+            hintStyle: const TextStyle(fontSize: 14),
+            prefixIcon: Icon(Icons.monetization_on, size: 20, color: bleuCoris.withAlpha(178)),
+            suffixText: 'FCFA',
+            filled: true,
+            fillColor: bleuClair.withAlpha(76),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10),
+              borderSide: BorderSide.none,
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10),
+              borderSide: BorderSide(color: bleuCoris, width: 1.5),
+            ),
+          ),
         ),
       ],
-    ),
-    child: SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-        child: Row(
-          children: [
-            IconButton(
-              icon: const Icon(Icons.arrow_back, color: Colors.white, size: 24),
-              onPressed: () => Navigator.pop(context),
+    );
+  }
+
+  Widget _buildDureeField() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Durée du contrat',
+          style: TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
+            color: bleuCoris,
+          ),
+        ),
+        const SizedBox(height: 6),
+        TextField(
+          controller: _dureeController,
+          keyboardType: TextInputType.number,
+          decoration: InputDecoration(
+            isDense: true,
+            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+            hintText: 'Durée en années',
+            hintStyle: const TextStyle(fontSize: 14),
+            prefixIcon: Icon(Icons.calendar_month, size: 20, color: bleuCoris.withAlpha(178)),
+            suffixText: 'ans',
+            filled: true,
+            fillColor: bleuClair.withAlpha(76),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10),
+              borderSide: BorderSide.none,
             ),
-            const SizedBox(width: 12),
-            const Icon(Icons.family_restroom, color: Colors.white, size: 32),
-            const SizedBox(width: 12),
-            const Expanded(
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10),
+              borderSide: BorderSide(color: bleuCoris, width: 1.5),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDateNaissanceField() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Date de naissance',
+          style: TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
+            color: bleuCoris,
+          ),
+        ),
+        const SizedBox(height: 6),
+        TextField(
+          controller: _dateNaissanceController,
+          readOnly: true,
+          onTap: () async {
+            final DateTime? picked = await showDatePicker(
+              context: context,
+              initialDate: DateTime.now().subtract(const Duration(days: 365 * 30)),
+              firstDate: DateTime(1950),
+              lastDate: DateTime.now().subtract(const Duration(days: 365 * 18)),
+            );
+            if (picked != null) {
+              setState(() {
+                _dateNaissanceController.text = "${picked.day}/${picked.month}/${picked.year}";
+                _calculateAge();
+              });
+            }
+          },
+          decoration: InputDecoration(
+            isDense: true,
+            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+            hintText: 'JJ/MM/AAAA',
+            hintStyle: const TextStyle(fontSize: 14),
+            prefixIcon: Icon(Icons.calendar_today, size: 20, color: bleuCoris.withAlpha(178)),
+            suffixText: age != null ? '($age ans)' : null,
+            filled: true,
+            fillColor: bleuClair.withAlpha(76),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10),
+              borderSide: BorderSide.none,
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10),
+              borderSide: BorderSide(color: bleuCoris, width: 1.5),
+            ),
+          ),
+        ),
+        if (age != null && (age! < 18 || age! > 65))
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              'L\'âge doit être compris entre 18 et 65 ans',
+              style: TextStyle(
+                color: Colors.orange,
+                fontSize: 12,
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildResultCard() {
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            vertCoris.withAlpha(25),
+            Colors.white,
+          ],
+        ),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: vertCoris.withAlpha(51), width: 1),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          children: [
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: vertCoris.withAlpha(25),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Icon(Icons.monetization_on, color: vertCoris, size: 22),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        "Résultat de la simulation",
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: bleuCoris,
+                        ),
+                      ),
+                      Text(
+                        periodicite == 'unique' ? 'Prime unique' : 'Prime annuelle',
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: Colors.black54,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  icon: Icon(Icons.refresh, color: bleuCoris),
+                  onPressed: _resetSimulation,
+                  tooltip: 'Nouvelle simulation',
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: vertCoris.withAlpha(25)),
+              ),
               child: Text(
-                "CORIS FAMILIS",
+                '${_formatNumber(result!['primeTotal'])} FCFA',
+                textAlign: TextAlign.center,
                 style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 20,
+                  fontSize: 24,
                   fontWeight: FontWeight.bold,
+                  color: vertCoris,
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              height: 48,
+              child: ElevatedButton(
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => SouscriptionFamilisPage(
+                        simulationData: {
+                          'capital': double.parse(_capitalController.text.replaceAll(' ', '')),
+                          'duree': int.parse(_dureeController.text),
+                          'periodicite': periodicite,
+                        },
+                      ),
+                    ),
+                  );
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: vertCoris,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  elevation: 4,
+                ),
+                child: const Text(
+                  "Souscrire",
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             ),
           ],
         ),
       ),
-    ),
-  );
+    );
+  }
 }
-
-@override
-Widget build(BuildContext context) {
-  return Scaffold(
-    backgroundColor: grisClairBg,
-    body: Column(
-      children: [
-        _buildModernHeader(),
-        Expanded(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              children: [
-                // Carte principale de simulation
-                Container(
-                  width: double.infinity,
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(16),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withOpacity(0.1),
-                        blurRadius: 12,
-                        offset: const Offset(0, 6),
-                      ),
-                    ],
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(20),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // En-tête avec icône et titre
-                        Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(8),
-                              decoration: BoxDecoration(
-                                color: bleuCoris.withOpacity(0.1),
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: Icon(Icons.settings, color: bleuCoris, size: 22),
-                            ),
-                            const SizedBox(width: 12),
-                            const Text(
-                              "Paramètres de simulation",
-                              style: TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                                color: Color(0xFF002B6B),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 20),
-                        
-                        // Champ pour le capital
-                        _buildCapitalField(),
-                        const SizedBox(height: 16),
-                        
-                        // Sélecteur de périodicité
-                        _buildPeriodiciteDropdown(),
-                        const SizedBox(height: 16),
-                        
-                        // Champ pour la durée
-                        _buildDureeField(),
-                        const SizedBox(height: 16),
-                        
-                        // Champ pour la date de naissance
-                        _buildDateNaissanceField(),
-                        const SizedBox(height: 20),
-                        
-                        // Bouton de simulation
-                        SizedBox(
-                          width: double.infinity,
-                          height: 50,
-                          child: ElevatedButton(
-                            onPressed: isLoading ? null : _simuler,
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: rougeCoris,
-                              foregroundColor: Colors.white,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              elevation: 4,
-                            ),
-                            child: isLoading
-                                ? const SizedBox(
-                                    width: 20,
-                                    height: 20,
-                                    child: CircularProgressIndicator(
-                                      valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                                      strokeWidth: 2,
-                                    ),
-                                  )
-                                : const Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      Icon(Icons.play_circle_filled, size: 22),
-                                      SizedBox(width: 8),
-                                      Text(
-                                        "Simuler",
-                                        style: TextStyle(
-                                          fontSize: 16,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                
-                const SizedBox(height: 20),
-                
-                // Carte de résultat
-                if (result != null) _buildResultCard(),
-              ],
-            ),
-          ),
-        ),
-      ],
-    ),
-  );
-}
-
-Widget _buildPeriodiciteDropdown() {
-  return Container(
-    decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(12),
-      boxShadow: [
-        BoxShadow(
-          color: Colors.black.withOpacity(0.1),
-          blurRadius: 10,
-          offset: const Offset(0, 5),
-        ),
-      ],
-    ),
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16.0),
-      child: DropdownButtonFormField<String>(
-        value: periodicite,
-        decoration: const InputDecoration(
-          border: InputBorder.none,
-          prefixIcon: Icon(Icons.calendar_today, color: Color(0xFF002B6B)),
-          labelText: 'Périodicité',
-        ),
-        items: const [
-          DropdownMenuItem(
-            value: 'annuel',
-            child: Text('Paiement annuel'),
-          ),
-          DropdownMenuItem(
-            value: 'unique',
-            child: Text('Paiement unique'),
-          ),
-        ],
-        onChanged: (String? newValue) {
-          setState(() => periodicite = newValue!);
-        },
-      ),
-    ),
-  );
-}
-
-Widget _buildCapitalField() {
-  return Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(
-        'Capital à garantir',
-        style: TextStyle(
-          fontSize: 16,
-          fontWeight: FontWeight.w600,
-          color: bleuCoris,
-        ),
-      ),
-      const SizedBox(height: 6),
-      TextField(
-        controller: _capitalController,
-        keyboardType: TextInputType.number,
-        onChanged: (value) => _formatMontantInput(),
-        decoration: InputDecoration(
-          isDense: true,
-          contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-          hintText: 'Ex: 5 000 000',
-          hintStyle: const TextStyle(fontSize: 14),
-          prefixIcon: Icon(Icons.monetization_on, size: 20, color: bleuCoris.withOpacity(0.7)),
-          suffixText: 'FCFA',
-          filled: true,
-          fillColor: bleuClair.withOpacity(0.3),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(10),
-            borderSide: BorderSide.none,
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(10),
-            borderSide: BorderSide(color: bleuCoris, width: 1.5),
-          ),
-        ),
-      ),
-    ],
-  );
-}
-
-Widget _buildDureeField() {
-  return Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(
-        'Durée du contrat',
-        style: TextStyle(
-          fontSize: 16,
-          fontWeight: FontWeight.w600,
-          color: bleuCoris,
-        ),
-      ),
-      const SizedBox(height: 6),
-      TextField(
-        controller: _dureeController,
-        keyboardType: TextInputType.number,
-        decoration: InputDecoration(
-          isDense: true,
-          contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-          hintText: 'Durée en années',
-          hintStyle: const TextStyle(fontSize: 14),
-          prefixIcon: Icon(Icons.calendar_month, size: 20, color: bleuCoris.withOpacity(0.7)),
-          suffixText: 'ans',
-          filled: true,
-          fillColor: bleuClair.withOpacity(0.3),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(10),
-            borderSide: BorderSide.none,
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(10),
-            borderSide: BorderSide(color: bleuCoris, width: 1.5),
-          ),
-        ),
-      ),
-    ],
-  );
-}
-
-Widget _buildDateNaissanceField() {
-  return Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(
-        'Date de naissance',
-        style: TextStyle(
-          fontSize: 16,
-          fontWeight: FontWeight.w600,
-          color: bleuCoris,
-        ),
-      ),
-      const SizedBox(height: 6),
-      TextField(
-        controller: _dateNaissanceController,
-        readOnly: true,
-        onTap: () async {
-          final DateTime? picked = await showDatePicker(
-            context: context,
-            initialDate: DateTime.now().subtract(const Duration(days: 365 * 30)),
-            firstDate: DateTime(1950),
-            lastDate: DateTime.now().subtract(const Duration(days: 365 * 18)),
-          );
-          if (picked != null) {
-            setState(() {
-              _dateNaissanceController.text = "${picked.day}/${picked.month}/${picked.year}";
-              _calculateAge();
-            });
-          }
-        },
-        decoration: InputDecoration(
-          isDense: true,
-          contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-          hintText: 'JJ/MM/AAAA',
-          hintStyle: const TextStyle(fontSize: 14),
-          prefixIcon: Icon(Icons.calendar_today, size: 20, color: bleuCoris.withOpacity(0.7)),
-          suffixText: age != null ? '($age ans)' : null,
-          filled: true,
-          fillColor: bleuClair.withOpacity(0.3),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(10),
-            borderSide: BorderSide.none,
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(10),
-            borderSide: BorderSide(color: bleuCoris, width: 1.5),
-          ),
-        ),
-      ),
-      if (age != null && (age! < 18 || age! > 65))
-        Padding(
-          padding: const EdgeInsets.only(top: 4),
-          child: Text(
-            'L\'âge doit être compris entre 18 et 65 ans',
-            style: TextStyle(
-              color: Colors.orange,
-              fontSize: 12,
-            ),
-          ),
-        ),
-    ],
-  );
-}
-
-Widget _buildResultCard() {
-  return Container(
-    width: double.infinity,
-    decoration: BoxDecoration(
-      gradient: LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [
-          vertCoris.withOpacity(0.1),
-          Colors.white,
-        ],
-      ),
-      borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: vertCoris.withOpacity(0.2), width: 1),
-    ),
-    child: Padding(
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: vertCoris.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(Icons.monetization_on, color: vertCoris, size: 22),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      "Résultat de la simulation",
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: bleuCoris,
-                      ),
-                    ),
-                    Text(
-                      periodicite == 'unique' ? 'Prime unique' : 'Prime annuelle',
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: Colors.black54,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              IconButton(
-                icon: Icon(Icons.refresh, color: bleuCoris),
-                onPressed: _resetSimulation,
-                tooltip: 'Nouvelle simulation',
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: vertCoris.withOpacity(0.1)),
-            ),
-            child: Text(
-              '${_formatNumber(result!['primeTotal'])} FCFA',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
-                color: vertCoris,
-              ),
-            ),
-          ),
-          const SizedBox(height: 16),
-          SizedBox(
-  width: double.infinity,
-  height: 48,
-  child: ElevatedButton(
-    onPressed: () {
-      // Navigation vers la page de souscription avec les données
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (context) => SouscriptionFamilisPage(
-            simulationData: {
-              'capital': double.parse(_capitalController.text.replaceAll(' ', '')),
-              'duree': int.parse(_dureeController.text),
-              'periodicite': periodicite,
-            },
-          ),
-        ),
-      );
-    },
-    style: ElevatedButton.styleFrom(
-      backgroundColor: vertCoris,
-      foregroundColor: Colors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-      ),
-      elevation: 4,
-    ),
-    child: const Text(
-      "Souscrire",
-      style: TextStyle(
-        fontSize: 16,
-        fontWeight: FontWeight.w600,
-      ),
-    ),
-  ),
-),
-        ],
-      ),
-    ),
-  );
-}
-}
-
 

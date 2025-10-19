@@ -10,13 +10,13 @@ import 'dart:io';
 class SouscriptionFamilisPage extends StatefulWidget {
   final Map<String, dynamic>? simulationData;
   
-  const SouscriptionFamilisPage({Key? key, this.simulationData}) : super(key: key);
+  const SouscriptionFamilisPage({super.key, this.simulationData});
   
   @override
-  _SouscriptionFamilisPageState createState() => _SouscriptionFamilisPageState();
+  SouscriptionFamilisPageState createState() => SouscriptionFamilisPageState();
 }
 
-class _SouscriptionFamilisPageState extends State<SouscriptionFamilisPage>
+class SouscriptionFamilisPageState extends State<SouscriptionFamilisPage>
     with TickerProviderStateMixin {
   // Charte graphique CORIS améliorée
   static const Color bleuCoris = Color(0xFF002B6B);
@@ -28,7 +28,6 @@ class _SouscriptionFamilisPageState extends State<SouscriptionFamilisPage>
   static const Color grisLeger = Color(0xFFF1F5F9);
   static const Color vertSucces = Color(0xFF10B981);
   static const Color orangeWarning = Color(0xFFF59E0B);
-  static const Color bleuClair = Color(0xFFE8F4FD);
 
 
   final PageController _pageController = PageController();
@@ -50,7 +49,6 @@ class _SouscriptionFamilisPageState extends State<SouscriptionFamilisPage>
   final _capitalController = TextEditingController();
   final _dureeController = TextEditingController();
   String _selectedPeriodicite = 'annuel';
-  final _professionController = TextEditingController();
   DateTime? _dateEffetContrat;
   DateTime? _dateEcheanceContrat;
   int? _age;
@@ -74,7 +72,6 @@ class _SouscriptionFamilisPageState extends State<SouscriptionFamilisPage>
     'Ami',
     'Autre'
   ];
-
   // Tables de taux pour Coris Familis (à compléter avec vos données)
   Map<int, Map<int, double>> tauxUnique = {
      18: {
@@ -474,11 +471,11 @@ class _SouscriptionFamilisPageState extends State<SouscriptionFamilisPage>
   void initState() {
     super.initState();
     _animationController = AnimationController(
-      duration: Duration(milliseconds: 800),
+      duration: const Duration(milliseconds: 800),
       vsync: this,
     );
     _progressController = AnimationController(
-      duration: Duration(milliseconds: 1000),
+      duration: const Duration(milliseconds: 1000),
       vsync: this,
     );
 
@@ -527,20 +524,26 @@ class _SouscriptionFamilisPageState extends State<SouscriptionFamilisPage>
     try {
       final userData = await _loadUserDataForRecap();
       if (userData.isNotEmpty && userData['age'] != null) {
-        setState(() {
-          _age = userData['age'];
-        });
+        if (mounted) {
+          setState(() {
+            _age = userData['age'];
+          });
+        }
         
         // Déclencher le calcul si les données de simulation sont disponibles
         if (_capitalController.text.isNotEmpty && _dureeController.text.isNotEmpty) {
           _calculatePrime();
         }
       } else {
-        _showErrorSnackBar('Impossible de déterminer votre âge');
+        if (mounted) {
+          _showErrorSnackBar('Impossible de déterminer votre âge');
+        }
       }
     } catch (e) {
-      print('Erreur lors du chargement des données utilisateur: $e');
-      _showErrorSnackBar('Erreur lors du chargement de vos informations');
+      if (mounted) {
+        debugPrint('Erreur lors du chargement des données utilisateur: $e');
+        _showErrorSnackBar('Erreur lors du chargement de vos informations');
+      }
     }
   }
 
@@ -621,43 +624,47 @@ class _SouscriptionFamilisPageState extends State<SouscriptionFamilisPage>
     final taux = _findRateInTable(age: _age!, dureeAnnees: dureeAnnees);
     final primeTotal = (capital * (taux / 100)).clamp(0, double.infinity);
 
-    setState(() {
-      _calculatedPrime = primeTotal.toDouble();
-    });
+    if (mounted) {
+      setState(() {
+        _calculatedPrime = primeTotal.toDouble();
+      });
+    }
   }
 
   void _showErrorSnackBar(String message) {
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Row(
           children: [
-            Icon(Icons.error_outline, color: blanc),
-            SizedBox(width: 12),
+            const Icon(Icons.error_outline, color: blanc),
+            const SizedBox(width: 12),
             Text(message),
           ],
         ),
         backgroundColor: rougeCoris,
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        margin: EdgeInsets.all(16),
+        margin: const EdgeInsets.all(16),
       ),
     );
   }
 
   void _showSuccessSnackBar(String message) {
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Row(
           children: [
-            Icon(Icons.check_circle, color: blanc),
-            SizedBox(width: 12),
+            const Icon(Icons.check_circle, color: blanc),
+            const SizedBox(width: 12),
             Text(message),
           ],
         ),
         backgroundColor: vertSucces,
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        margin: EdgeInsets.all(16),
+        margin: const EdgeInsets.all(16),
       ),
     );
   }
@@ -670,13 +677,17 @@ class _SouscriptionFamilisPageState extends State<SouscriptionFamilisPage>
       );
 
       if (result != null) {
-        setState(() {
-          _pieceIdentite = File(result.files.single.path!);
-        });
-        _showSuccessSnackBar('Document ajouté avec succès');
+        if (mounted) {
+          setState(() {
+            _pieceIdentite = File(result.files.single.path!);
+          });
+          _showSuccessSnackBar('Document ajouté avec succès');
+        }
       }
     } catch (e) {
-      _showErrorSnackBar('Erreur lors de la sélection du fichier');
+      if (mounted) {
+        _showErrorSnackBar('Erreur lors de la sélection du fichier');
+      }
     }
   }
 
@@ -724,7 +735,7 @@ class _SouscriptionFamilisPageState extends State<SouscriptionFamilisPage>
         throw Exception('Erreur serveur: ${response.statusCode}');
       }
     } catch (e) {
-      print('Erreur lors du chargement des données utilisateur: $e');
+      debugPrint('Erreur lors du chargement des données utilisateur: $e');
       return {};
     }
   }
@@ -746,7 +757,7 @@ class _SouscriptionFamilisPageState extends State<SouscriptionFamilisPage>
         _animationController.forward();
 
         _pageController.nextPage(
-          duration: Duration(milliseconds: 400),
+          duration: const Duration(milliseconds: 400),
           curve: Curves.easeInOutCubic,
         );
       }
@@ -761,7 +772,7 @@ class _SouscriptionFamilisPageState extends State<SouscriptionFamilisPage>
       _animationController.forward();
 
       _pageController.previousPage(
-        duration: Duration(milliseconds: 400),
+        duration: const Duration(milliseconds: 400),
         curve: Curves.easeInOutCubic,
       );
     }
@@ -806,28 +817,35 @@ class _SouscriptionFamilisPageState extends State<SouscriptionFamilisPage>
   void _showPaymentOptions() async {
     try {
       await _saveSubscriptionData();
+      if (mounted) {
+        showModalBottomSheet(
+          context: context,
+          isScrollControlled: true,
+          backgroundColor: Colors.transparent,
+          builder: (context) => PaymentBottomSheet(
+            onPayNow: (paymentMethod) {
+              if (mounted) {
+                Navigator.pop(context);
+              }
+              _processPayment(paymentMethod);
+            },
+            onPayLater: () {
+              if (mounted) {
+                Navigator.pop(context);
+              }
+              _saveAsProposition();
+            },
+          ),
+        );
+      }
     } catch (e) {
-      _showErrorSnackBar('Erreur lors de la sauvegarde: $e');
-      return;
+      if (mounted) {
+        _showErrorSnackBar('Erreur lors de la sauvegarde: $e');
+      }
     }
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (context) => _PaymentBottomSheet(
-        onPayNow: (paymentMethod) {
-          Navigator.pop(context);
-          _processPayment(paymentMethod);
-        },
-        onPayLater: () {
-          Navigator.pop(context);
-          _saveAsProposition();
-        },
-      ),
-    );
   }
 
- Future<void> _saveSubscriptionData() async {
+ Future<int> _saveSubscriptionData() async {
   try {
     final subscriptionService = SubscriptionService();
     
@@ -854,7 +872,7 @@ class _SouscriptionFamilisPageState extends State<SouscriptionFamilisPage>
       'date_effet': _dateEffetContrat?.toIso8601String(),
       'date_echeance': _dateEcheanceContrat?.toIso8601String(),
       'piece_identite': _pieceIdentite?.path.split('/').last ?? '',
-      'status': 'proposition',
+      // NE PAS inclure 'status' ici - il sera 'proposition' par défaut dans la base
     };
 
     final response = await subscriptionService.createSubscription(subscriptionData);
@@ -864,35 +882,106 @@ class _SouscriptionFamilisPageState extends State<SouscriptionFamilisPage>
       throw Exception(responseData['message'] ?? 'Erreur lors de la sauvegarde');
     }
     
+    // RETOURNER l'ID de la souscription créée
+    return responseData['data']['id'];
     
   } catch (e) {
+    debugPrint('Erreur sauvegarde souscription: $e');
+    rethrow;
+  }
+}
+
+
+Future<void> _updatePaymentStatus(int subscriptionId, bool paymentSuccess, {String? paymentMethod}) async {
+  try {
+    final subscriptionService = SubscriptionService();
+    final response = await subscriptionService.updatePaymentStatus(
+      subscriptionId, 
+      paymentSuccess,
+      paymentMethod: paymentMethod,
+    );
+    
+    final responseData = jsonDecode(response.body);
+    
+    if (response.statusCode != 200 || !responseData['success']) {
+      throw Exception(responseData['message'] ?? 'Erreur lors de la mise à jour du statut');
+    }
+    
+    debugPrint('Statut mis à jour: ${paymentSuccess ? 'contrat' : 'proposition'}');
+    
+  } catch (e) {
+    debugPrint('Erreur mise à jour statut: $e');
     rethrow;
   }
 }
 
 
 
-  void _processPayment(String paymentMethod) {
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (context) => _LoadingDialog(paymentMethod: paymentMethod),
-    );
-    Future.delayed(Duration(seconds: 3), () {
-      Navigator.pop(context);
-      _showSuccessDialog(true);
-    });
-  }
+Future<bool> _simulatePayment(String paymentMethod) async {
+  // Simulation d'un délai de paiement
+  await Future.delayed(const Duration(seconds: 2));
+  
+  // Pour la démo, retournez true pour succès, false pour échec
+  return true; // Changez en false pour tester l'échec
+}
 
-  void _saveAsProposition() {
-    _showSuccessDialog(false);
+
+  void _processPayment(String paymentMethod) async {
+  if (!mounted) return;
+  showDialog(
+    context: context, 
+    barrierDismissible: false, 
+    builder: (context) => LoadingDialog(paymentMethod: paymentMethod),
+  );
+ 
+  try {
+    // ÉTAPE 1: Sauvegarder la souscription (statut: 'proposition' par défaut)
+    final subscriptionId = await _saveSubscriptionData();
+    
+    // ÉTAPE 2: Simuler le paiement
+    final paymentSuccess = await _simulatePayment(paymentMethod);
+    
+    // ÉTAPE 3: Mettre à jour le statut selon le résultat du paiement
+    await _updatePaymentStatus(subscriptionId, paymentSuccess, paymentMethod: paymentMethod);
+    
+    if (mounted) {
+      Navigator.pop(context); // Fermer le loading
+      
+      if (paymentSuccess) {
+        _showSuccessDialog(true); // Contrat activé
+      } else {
+        _showErrorSnackBar('Paiement échoué. Votre proposition a été sauvegardée.');
+      }
+    }
+    
+  } catch (e) {
+    if (mounted) {
+      Navigator.pop(context);
+      _showErrorSnackBar('Erreur lors du traitement: $e');
+    }
   }
+}
+
+  void _saveAsProposition() async {
+  try {
+    // Sauvegarde avec statut 'proposition' par défaut
+    await _saveSubscriptionData();
+    if (mounted) {
+      _showSuccessDialog(false);
+    }
+  } catch (e) {
+    if (mounted) {
+      _showErrorSnackBar('Erreur lors de la sauvegarde: $e');
+    }
+  }
+}
 
   void _showSuccessDialog(bool isPaid) {
+    if (!mounted) return;
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (context) => _SuccessDialog(isPaid: isPaid),
+      builder: (context) => SuccessDialog(isPaid: isPaid),
     );
   }
 
@@ -904,11 +993,13 @@ class _SouscriptionFamilisPageState extends State<SouscriptionFamilisPage>
       lastDate: DateTime(2100),
     );
     if (picked != null) {
-      setState(() {
-        _dateEffetContrat = picked;
-        final duree = int.tryParse(_dureeController.text) ?? 0;
-        _dateEcheanceContrat = DateTime(picked.year + duree, picked.month, picked.day);
-      });
+      if (mounted) {
+        setState(() {
+          _dateEffetContrat = picked;
+          final duree = int.tryParse(_dureeController.text) ?? 0;
+          _dateEcheanceContrat = DateTime(picked.year + duree, picked.month, picked.day);
+        });
+      }
     }
   }
 
@@ -936,17 +1027,17 @@ class _SouscriptionFamilisPageState extends State<SouscriptionFamilisPage>
                   ),
                   child: SafeArea(
                     child: Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 20),
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.end,
                         children: [
                           Row(
                             children: [
-                              Icon(Icons.family_restroom, color: blanc, size: 28),
-                              SizedBox(width: 12),
+                              const Icon(Icons.family_restroom, color: blanc, size: 28),
+                              const SizedBox(width: 12),
                               Text(
                                 'CORIS FAMILIS',
-                                style: TextStyle(
+                                style: const TextStyle(
                                   color: blanc,
                                   fontSize: 22,
                                   fontWeight: FontWeight.w700,
@@ -955,16 +1046,16 @@ class _SouscriptionFamilisPageState extends State<SouscriptionFamilisPage>
                               ),
                             ],
                           ),
-                          SizedBox(height: 8),
+                          const SizedBox(height: 8),
                           Text(
                             'Protégez votre famille avec une assurance capital décès',
                             style: TextStyle(
-                              color: blanc.withOpacity(0.9),
+                              color: blanc.withValues(alpha: 0.9),
                               fontSize: 14,
                               fontWeight: FontWeight.w400,
                             ),
                           ),
-                          SizedBox(height: 16),
+                          const SizedBox(height: 16),
                         ],
                       ),
                     ),
@@ -972,13 +1063,13 @@ class _SouscriptionFamilisPageState extends State<SouscriptionFamilisPage>
                 ),
               ),
               leading: IconButton(
-                icon: Icon(Icons.arrow_back_ios, color: blanc),
+                icon: const Icon(Icons.arrow_back_ios, color: blanc),
                 onPressed: () => Navigator.pop(context),
               ),
             ),
             SliverToBoxAdapter(
               child: Container(
-                margin: EdgeInsets.all(20),
+                margin: const EdgeInsets.all(20),
                 child: _buildModernProgressIndicator(),
               ),
             ),
@@ -989,7 +1080,7 @@ class _SouscriptionFamilisPageState extends State<SouscriptionFamilisPage>
             Expanded(
               child: PageView(
                 controller: _pageController,
-                physics: NeverScrollableScrollPhysics(),
+                physics: const NeverScrollableScrollPhysics(),
                 children: [
                   _buildStep1(),
                   _buildStep2(),
@@ -1006,15 +1097,15 @@ class _SouscriptionFamilisPageState extends State<SouscriptionFamilisPage>
 
   Widget _buildModernProgressIndicator() {
     return Container(
-      padding: EdgeInsets.all(16),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: blanc,
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 20,
-            offset: Offset(0, 4),
+            offset: const Offset(0, 4),
           ),
         ],
       ),
@@ -1032,9 +1123,9 @@ class _SouscriptionFamilisPageState extends State<SouscriptionFamilisPage>
                       shape: BoxShape.circle,
                       boxShadow: i <= _currentStep ? [
                         BoxShadow(
-                          color: bleuCoris.withOpacity(0.3),
+                          color: bleuCoris.withValues(alpha: 0.3),
                           blurRadius: 8,
-                          offset: Offset(0, 2),
+                          offset: const Offset(0, 2),
                         ),
                       ] : null,
                     ),
@@ -1045,7 +1136,7 @@ class _SouscriptionFamilisPageState extends State<SouscriptionFamilisPage>
                       size: 20,
                     ),
                   ),
-                  SizedBox(height: 6),
+                  const SizedBox(height: 6),
                   Text(
                     i == 0 ? 'Paramètres' : i == 1 ? 'Informations' : 'Validation',
                     style: TextStyle(
@@ -1061,7 +1152,7 @@ class _SouscriptionFamilisPageState extends State<SouscriptionFamilisPage>
               Expanded(
                 child: Container(
                   height: 2,
-                  margin: EdgeInsets.only(bottom: 20, left: 6, right: 6),
+                  margin: const EdgeInsets.only(bottom: 20, left: 6, right: 6),
                   decoration: BoxDecoration(
                     color: i < _currentStep ? bleuCoris : grisLeger,
                     borderRadius: BorderRadius.circular(1),
@@ -1083,7 +1174,7 @@ class _SouscriptionFamilisPageState extends State<SouscriptionFamilisPage>
         child: Opacity(
           opacity: _fadeAnimation.value,
           child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: 20),
+            padding: const EdgeInsets.symmetric(horizontal: 20),
             child: ListView(
               children: [
                 // Carte principale de simulation
@@ -1094,14 +1185,14 @@ class _SouscriptionFamilisPageState extends State<SouscriptionFamilisPage>
                     borderRadius: BorderRadius.circular(16),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withOpacity(0.1),
+                        color: Colors.black.withValues(alpha: 0.1),
                         blurRadius: 12,
-                        offset: Offset(0, 6),
+                        offset: const Offset(0, 6),
                       ),
                     ],
                   ),
                   child: Padding(
-                    padding: EdgeInsets.all(20),
+                    padding: const EdgeInsets.all(20),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -1109,15 +1200,15 @@ class _SouscriptionFamilisPageState extends State<SouscriptionFamilisPage>
                         Row(
                           children: [
                             Container(
-                              padding: EdgeInsets.all(8),
+                              padding: const EdgeInsets.all(8),
                               decoration: BoxDecoration(
-                                color: Color.fromRGBO(bleuCoris.red, bleuCoris.green, bleuCoris.blue, 0.1),
+                                color: bleuCoris.withValues(alpha: 0.1),
                                 borderRadius: BorderRadius.circular(10),
                               ),
                               child: Icon(Icons.settings, color: bleuCoris, size: 22),
                             ),
-                            SizedBox(width: 12),
-                            Text(
+                            const SizedBox(width: 12),
+                            const Text(
                               "Paramètres de souscription",
                               style: TextStyle(
                                 fontSize: 18,
@@ -1127,23 +1218,23 @@ class _SouscriptionFamilisPageState extends State<SouscriptionFamilisPage>
                             ),
                           ],
                         ),
-                        SizedBox(height: 20),
+                        const SizedBox(height: 20),
                         
                         // Champ pour le capital
                         _buildCapitalField(),
-                        SizedBox(height: 16),
+                        const SizedBox(height: 16),
                         
                         // Sélecteur de périodicité
                         _buildPeriodiciteDropdown(),
-                        SizedBox(height: 16),
+                        const SizedBox(height: 16),
                         
                         // Champ pour la durée
                         _buildDureeField(),
-                        SizedBox(height: 16),
+                        const SizedBox(height: 16),
                         
                         // Champ date d'effet
                         _buildDateEffetField(),
-                        SizedBox(height: 20),
+                        const SizedBox(height: 20),
                       ],
                     ),
                   ),
@@ -1168,7 +1259,7 @@ class _SouscriptionFamilisPageState extends State<SouscriptionFamilisPage>
             color: bleuCoris,
           ),
         ),
-        SizedBox(height: 6),
+        const SizedBox(height: 6),
         TextField(
           controller: _capitalController,
           keyboardType: TextInputType.number,
@@ -1178,10 +1269,10 @@ class _SouscriptionFamilisPageState extends State<SouscriptionFamilisPage>
           },
           decoration: InputDecoration(
             isDense: true,
-            contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
             hintText: 'Ex: 5 000 000',
-            hintStyle: TextStyle(fontSize: 14),
-            prefixIcon: Icon(Icons.monetization_on, size: 20, color: bleuCoris.withOpacity(0.7)),
+            hintStyle: const TextStyle(fontSize: 14),
+            prefixIcon: Icon(Icons.monetization_on, size: 20, color: bleuCoris.withValues(alpha: 0.7)),
             suffixText: 'FCFA',
             filled: true,
             fillColor: fondCarte,
@@ -1206,22 +1297,22 @@ class _SouscriptionFamilisPageState extends State<SouscriptionFamilisPage>
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.1),
+            color: Colors.black.withValues(alpha: 0.1),
             blurRadius: 10,
-            offset: Offset(0, 5),
+            offset: const Offset(0, 5),
           ),
         ],
       ),
       child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: 16.0),
+        padding: const EdgeInsets.symmetric(horizontal: 16.0),
         child: DropdownButtonFormField<String>(
           value: _selectedPeriodicite,
-          decoration: InputDecoration(
+          decoration: const InputDecoration(
             border: InputBorder.none,
             prefixIcon: Icon(Icons.calendar_today, color: Color(0xFF002B6B)),
             labelText: 'Périodicité',
           ),
-          items: [
+          items: const [
             DropdownMenuItem(
               value: 'annuel',
               child: Text('Paiement annuel'),
@@ -1254,7 +1345,7 @@ class _SouscriptionFamilisPageState extends State<SouscriptionFamilisPage>
             color: bleuCoris,
           ),
         ),
-        SizedBox(height: 6),
+        const SizedBox(height: 6),
         TextField(
           controller: _dureeController,
           keyboardType: TextInputType.number,
@@ -1273,48 +1364,11 @@ class _SouscriptionFamilisPageState extends State<SouscriptionFamilisPage>
           },
           decoration: InputDecoration(
             isDense: true,
-            contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
             hintText: 'Durée en années',
-            hintStyle: TextStyle(fontSize: 14),
-            prefixIcon: Icon(Icons.calendar_month, size: 20, color: bleuCoris.withOpacity(0.7)),
+            hintStyle: const TextStyle(fontSize: 14),
+            prefixIcon: Icon(Icons.calendar_month, size: 20, color: bleuCoris.withValues(alpha: 0.7)),
             suffixText: 'ans',
-            filled: true,
-            fillColor: fondCarte,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
-              borderSide: BorderSide.none,
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
-              borderSide: BorderSide(color: bleuCoris, width: 1.5),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildProfessionField() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Profession',
-          style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w600,
-            color: bleuCoris,
-          ),
-        ),
-        SizedBox(height: 6),
-        TextField(
-          controller: _professionController,
-          decoration: InputDecoration(
-            isDense: true,
-            contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-            hintText: 'Votre profession',
-            hintStyle: TextStyle(fontSize: 14),
-            prefixIcon: Icon(Icons.work, size: 20, color: bleuCoris.withOpacity(0.7)),
             filled: true,
             fillColor: fondCarte,
             border: OutlineInputBorder(
@@ -1343,7 +1397,7 @@ class _SouscriptionFamilisPageState extends State<SouscriptionFamilisPage>
             color: bleuCoris,
           ),
         ),
-        SizedBox(height: 6),
+        const SizedBox(height: 6),
         GestureDetector(
           onTap: _selectDateEffet,
           child: AbsorbPointer(
@@ -1355,10 +1409,10 @@ class _SouscriptionFamilisPageState extends State<SouscriptionFamilisPage>
               ),
               decoration: InputDecoration(
                 isDense: true,
-                contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
                 hintText: 'Sélectionner une date',
-                hintStyle: TextStyle(fontSize: 14),
-                prefixIcon: Icon(Icons.calendar_today, size: 20, color: bleuCoris.withOpacity(0.7)),
+                hintStyle: const TextStyle(fontSize: 14),
+                prefixIcon: Icon(Icons.calendar_today, size: 20, color: bleuCoris.withValues(alpha: 0.7)),
                 filled: true,
                 fillColor: fondCarte,
                 border: OutlineInputBorder(
@@ -1502,12 +1556,11 @@ Widget _buildPhoneFieldWithIndicatif({
                 isExpanded: true,
                 items: _indicatifs.map((String value) {
                   return DropdownMenuItem<String>(
-                    value: value,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      child: Text(value, style: const TextStyle(fontSize: 14)),
-                    ),
-                  );
+  value: value,
+  child: Padding(  
+    padding: const EdgeInsets.symmetric(horizontal: 12),  
+    child: Text(value, style: const TextStyle(fontSize: 14)),  
+  ),);
                 }).toList(),
                 onChanged: onIndicatifChanged,
               ),
@@ -1524,7 +1577,7 @@ Widget _buildPhoneFieldWithIndicatif({
                 contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
                 hintText: '00 00 00 00',
                 hintStyle: const TextStyle(fontSize: 14),
-                prefixIcon: Icon(Icons.phone_outlined, size: 20, color: Color.fromRGBO(bleuCoris.red, bleuCoris.green, bleuCoris.blue, 0.7)),
+                prefixIcon: Icon(Icons.phone_outlined, size: 20, color: bleuCoris.withValues(alpha: 0.7)),
                 filled: true,
                 fillColor: fondCarte,
                 border: OutlineInputBorder(
@@ -1555,15 +1608,15 @@ Widget _buildPhoneFieldWithIndicatif({
 
   Widget _buildFormSection(String title, IconData icon, List<Widget> children) {
     return Container(
-      padding: EdgeInsets.all(20),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: blanc,
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 10,
-            offset: Offset(0, 2),
+            offset: const Offset(0, 2),
           ),
         ],
       ),
@@ -1573,7 +1626,7 @@ Widget _buildPhoneFieldWithIndicatif({
           Row(
             children: [
               Icon(icon, color: bleuCoris, size: 20),
-              SizedBox(width: 12),
+              const SizedBox(width: 12),
               Text(
                 title,
                 style: TextStyle(
@@ -1584,7 +1637,7 @@ Widget _buildPhoneFieldWithIndicatif({
               ),
             ],
           ),
-          SizedBox(height: 16),
+          const SizedBox(height: 16),
           ...children,
         ],
       ),
@@ -1603,10 +1656,10 @@ Widget _buildPhoneFieldWithIndicatif({
       decoration: InputDecoration(
         labelText: label,
         prefixIcon: Container(
-          margin: EdgeInsets.all(8),
-          padding: EdgeInsets.all(8),
+          margin: const EdgeInsets.all(8),
+          padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(
-            color: bleuCoris.withOpacity(0.1),
+            color: bleuCoris.withValues(alpha: 0.1),
             borderRadius: BorderRadius.circular(8),
           ),
           child: Icon(icon, color: bleuCoris, size: 20),
@@ -1621,11 +1674,11 @@ Widget _buildPhoneFieldWithIndicatif({
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: bleuCoris, width: 2),
+          borderSide: const BorderSide(color: bleuCoris, width: 2),
         ),
         filled: true,
         fillColor: fondCarte,
-        contentPadding: EdgeInsets.symmetric(vertical: 16, horizontal: 16),
+        contentPadding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
       ),
       validator: (value) {
         if (value == null || value.trim().isEmpty) {
@@ -1648,10 +1701,10 @@ Widget _buildPhoneFieldWithIndicatif({
       decoration: InputDecoration(
         labelText: label,
         prefixIcon: Container(
-          margin: EdgeInsets.all(8),
-          padding: EdgeInsets.all(8),
+          margin: const EdgeInsets.all(8),
+          padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(
-            color: bleuCoris.withOpacity(0.1),
+            color: bleuCoris.withValues(alpha: 0.1),
             borderRadius: BorderRadius.circular(8),
           ),
           child: Icon(icon, color: bleuCoris, size: 20),
@@ -1666,11 +1719,11 @@ Widget _buildPhoneFieldWithIndicatif({
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: bleuCoris, width: 2),
+          borderSide: const BorderSide(color: bleuCoris, width: 2),
         ),
         filled: true,
         fillColor: fondCarte,
-        contentPadding: EdgeInsets.symmetric(vertical: 8, horizontal: 16),
+        contentPadding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
       ),
       items: items.map((String value) {
         return DropdownMenuItem<String>(
@@ -1690,15 +1743,15 @@ Widget _buildPhoneFieldWithIndicatif({
 
   Widget _buildDocumentUploadSection() {
     return Container(
-      padding: EdgeInsets.all(20),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: blanc,
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 10,
-            offset: Offset(0, 2),
+            offset: const Offset(0, 2),
           ),
         ],
       ),
@@ -1708,7 +1761,7 @@ Widget _buildPhoneFieldWithIndicatif({
           Row(
             children: [
               Icon(Icons.document_scanner, color: bleuCoris, size: 20),
-              SizedBox(width: 12),
+              const SizedBox(width: 12),
               Text(
                 'Pièce d\'identité',
                 style: TextStyle(
@@ -1719,29 +1772,29 @@ Widget _buildPhoneFieldWithIndicatif({
               ),
             ],
           ),
-          SizedBox(height: 16),
+          const SizedBox(height: 16),
           GestureDetector(
             onTap: _pickDocument,
             child: AnimatedContainer(
-              duration: Duration(milliseconds: 300),
+              duration: const Duration(milliseconds: 300),
               width: double.infinity,
-              padding: EdgeInsets.all(20),
+              padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
                 color: _pieceIdentite != null
-                  ? vertSucces.withOpacity(0.1)
-                  : bleuCoris.withOpacity(0.05),
+                  ? vertSucces.withValues(alpha: 0.1)
+                  : bleuCoris.withValues(alpha: 0.05),
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(
                   color: _pieceIdentite != null
                     ? vertSucces
-                    : bleuCoris.withOpacity(0.3),
+                    : bleuCoris.withValues(alpha: 0.3),
                   width: 2,
                 ),
               ),
               child: Column(
                 children: [
                   AnimatedSwitcher(
-                    duration: Duration(milliseconds: 300),
+                    duration: const Duration(milliseconds: 300),
                     child: Icon(
                       _pieceIdentite != null
                         ? Icons.check_circle_outline
@@ -1751,7 +1804,7 @@ Widget _buildPhoneFieldWithIndicatif({
                       key: ValueKey(_pieceIdentite != null),
                     ),
                   ),
-                  SizedBox(height: 10),
+                  const SizedBox(height: 10),
                   Text(
                     _pieceIdentite != null
                       ? 'Document ajouté avec succès'
@@ -1763,7 +1816,7 @@ Widget _buildPhoneFieldWithIndicatif({
                       color: _pieceIdentite != null ? vertSucces : bleuCoris,
                     ),
                   ),
-                  SizedBox(height: 6),
+                  const SizedBox(height: 6),
                   Text(
                     _pieceIdentite != null
                       ? _pieceIdentite!.path.split('/').last
@@ -1792,7 +1845,7 @@ Widget _buildPhoneFieldWithIndicatif({
           child: Opacity(
             opacity: _fadeAnimation.value,
             child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: 20),
+              padding: const EdgeInsets.symmetric(horizontal: 20),
               child: FutureBuilder<Map<String, dynamic>>(
                 future: _loadUserDataForRecap(),
                 builder: (context, snapshot) {
@@ -1808,11 +1861,11 @@ Widget _buildPhoneFieldWithIndicatif({
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Icon(Icons.error, size: 48, color: rougeCoris),
-                          SizedBox(height: 16),
-                          Text('Erreur lors du chargement des données'),
+                          const SizedBox(height: 16),
+                          const Text('Erreur lors du chargement des données'),
                           TextButton(
                             onPressed: () => setState(() {}),
-                            child: Text('Réessayer'),
+                            child: const Text('Réessayer'),
                           ),
                         ],
                       ),
@@ -1849,7 +1902,7 @@ Widget _buildPhoneFieldWithIndicatif({
         ],
       ),
 
-      SizedBox(height: 20),
+      const SizedBox(height: 20),
 
       // Section Produit souscrit
       _buildRecapSection(
@@ -1858,13 +1911,13 @@ Widget _buildPhoneFieldWithIndicatif({
         vertSucces,
         [
     _buildCombinedRecapRow('Produit', 'CORIS FAMILIS', 'Durée', '$duree années'),
-    _buildCombinedRecapRow('Prime ${_selectedPeriodicite == 'unique' ? 'unique' : 'annuelle'}', _calculatedPrime != null ? '${_formatNumber(_calculatedPrime!)} FCFA' : 'Non calculée', 'Capital à garantir', '${_formatNumber(capital)} FCFA',),
+    _buildCombinedRecapRow('Prime ${_selectedPeriodicite == 'unique' ? 'unique' : 'annuelle'}', _calculatedPrime != null ? '${_formatNumber(_calculatedPrime!)} FCFA' : 'Non calculée', 'Capital à garantir', '${_formatNumber(capital)} FCFA'),
     _buildCombinedRecapRow('Date d\'effet', _dateEffetContrat != null ? '${_dateEffetContrat!.day}/${_dateEffetContrat!.month}/${_dateEffetContrat!.year}' : 'Non définie', 'Date d\'échéance', _dateEcheanceContrat != null ? '${_dateEcheanceContrat!.day}/${_dateEcheanceContrat!.month}/${_dateEcheanceContrat!.year}' : 'Non définie'),
    
   ],
       ),
 
-      SizedBox(height: 20),
+      const SizedBox(height: 20),
 
       // Section Bénéficiaire et Contact d'urgence
       _buildRecapSection(
@@ -1876,14 +1929,14 @@ Widget _buildPhoneFieldWithIndicatif({
           _buildCombinedRecapRow('Nom complet', _beneficiaireNomController.text.isEmpty ? 'Non renseigné' : _beneficiaireNomController.text, 'Contact', _beneficiaireContactController.text.isEmpty ? 'Non renseigné' : _beneficiaireContactController.text),
           _buildCombinedRecapRow('Lien de parenté', _selectedLienParente, '', ''),
           
-          SizedBox(height: 12),
+          const SizedBox(height: 12),
           _buildSubsectionTitle('Contact d\'urgence'),
           _buildCombinedRecapRow('Nom complet', _personneContactNomController.text.isEmpty ? 'Non renseigné' : _personneContactNomController.text, 'Contact', _personneContactTelController.text.isEmpty ? 'Non renseigné' : _personneContactTelController.text),
           _buildCombinedRecapRow('Lien de parenté', _selectedLienParenteUrgence, '', ''),
         ],
       ),
 
-      SizedBox(height: 20),
+      const SizedBox(height: 20),
 
       // Section Documents
       _buildRecapSection(
@@ -1895,20 +1948,20 @@ Widget _buildPhoneFieldWithIndicatif({
         ],
       ),
 
-      SizedBox(height: 20),
+      const SizedBox(height: 20),
 
       // Avertissement
       Container(
-        padding: EdgeInsets.all(16),
+        padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: Color.fromRGBO(orangeWarning.red, orangeWarning.green, orangeWarning.blue, 0.1),
+          color: orangeWarning.withValues(alpha: 0.1),
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Color.fromRGBO(orangeWarning.red, orangeWarning.green, orangeWarning.blue, 0.3)),
+          border: Border.all(color: orangeWarning.withValues(alpha: 0.3)),
         ),
         child: Column(
           children: [
             Icon(Icons.info_outline, color: orangeWarning, size: 28),
-            SizedBox(height: 10),
+            const SizedBox(height: 10),
             Text(
               'Vérification Importante',
               style: TextStyle(
@@ -1918,7 +1971,7 @@ Widget _buildPhoneFieldWithIndicatif({
               ),
               textAlign: TextAlign.center,
             ),
-            SizedBox(height: 8),
+            const SizedBox(height: 8),
             Text(
               'Vérifiez attentivement toutes les informations ci-dessus. Une fois la souscription validée, certaines modifications ne seront plus possibles.',
               textAlign: TextAlign.center,
@@ -1931,54 +1984,22 @@ Widget _buildPhoneFieldWithIndicatif({
           ],
         ),
       ),
-      SizedBox(height: 20),
+      const SizedBox(height: 20),
     ],
   );
 }
 
-  Widget _buildRecapRow(String label, String value, {bool isHighlighted = false}) {
-    return Padding(
-      padding: EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 110,
-            child: Text(
-              '$label :',
-              style: TextStyle(
-                fontWeight: FontWeight.w500,
-                color: grisTexte,
-                fontSize: 12,
-              ),
-            ),
-          ),
-          Expanded(
-            child: Text(
-              value,
-              style: TextStyle(
-                fontWeight: FontWeight.w600,
-                color: isHighlighted ? vertSucces : bleuCoris,
-                fontSize: isHighlighted ? 13 : 12,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _buildRecapSection(String title, IconData icon, Color color, List<Widget> children) {
     return Container(
-      padding: EdgeInsets.all(16),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: blanc,
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 10,
-            offset: Offset(0, 2),
+            offset: const Offset(0, 2),
           ),
         ],
       ),
@@ -1988,14 +2009,14 @@ Widget _buildPhoneFieldWithIndicatif({
           Row(
             children: [
               Container(
-                padding: EdgeInsets.all(6),
+                padding: const EdgeInsets.all(6),
                 decoration: BoxDecoration(
-                  color: color.withOpacity(0.1),
+                  color: color.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Icon(icon, color: color, size: 18),
               ),
-              SizedBox(width: 10),
+              const SizedBox(width: 10),
               Text(
                 title,
                 style: TextStyle(
@@ -2006,7 +2027,7 @@ Widget _buildPhoneFieldWithIndicatif({
               ),
             ],
           ),
-          SizedBox(height: 12),
+          const SizedBox(height: 12),
           ...children,
         ],
       ),
@@ -2026,7 +2047,7 @@ Widget _buildPhoneFieldWithIndicatif({
 
   Widget _buildCombinedRecapRow(String label1, String value1, String label2, String value2) {
     return Padding(
-      padding: EdgeInsets.symmetric(vertical: 4),
+      padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         children: [
           Expanded(
@@ -2052,7 +2073,7 @@ Widget _buildPhoneFieldWithIndicatif({
               ],
             ),
           ),
-          SizedBox(width: 12),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -2083,14 +2104,14 @@ Widget _buildPhoneFieldWithIndicatif({
 
   Widget _buildNavigationButtons() {
     return Container(
-      padding: EdgeInsets.all(20),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: blanc,
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 20,
-            offset: Offset(0, -4),
+            offset: const Offset(0, -4),
           ),
         ],
       ),
@@ -2102,8 +2123,8 @@ Widget _buildPhoneFieldWithIndicatif({
                 child: OutlinedButton(
                   onPressed: _previousStep,
                   style: OutlinedButton.styleFrom(
-                    side: BorderSide(color: bleuCoris, width: 2),
-                    padding: EdgeInsets.symmetric(vertical: 16),
+                    side: const BorderSide(color: bleuCoris, width: 2),
+                    padding: const EdgeInsets.symmetric(vertical: 16),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
@@ -2112,7 +2133,7 @@ Widget _buildPhoneFieldWithIndicatif({
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Icon(Icons.arrow_back, color: bleuCoris, size: 20),
-                      SizedBox(width: 8),
+                      const SizedBox(width: 8),
                       Text(
                         'Précédent',
                         style: TextStyle(
@@ -2125,31 +2146,31 @@ Widget _buildPhoneFieldWithIndicatif({
                   ),
                 ),
               ),
-            if (_currentStep > 0) SizedBox(width: 16),
+            if (_currentStep > 0) const SizedBox(width: 16),
             Expanded(
               child: ElevatedButton(
                 onPressed: _currentStep == 2 ? _showPaymentOptions : _nextStep,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: bleuCoris,
-                  padding: EdgeInsets.symmetric(vertical: 16),
+                  padding: const EdgeInsets.symmetric(vertical: 16),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
                   elevation: 0,
-                  shadowColor: bleuCoris.withOpacity(0.3),
+                  shadowColor: bleuCoris.withValues(alpha: 0.3),
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text(
                       _currentStep == 2 ? 'Finaliser' : 'Suivant',
-                      style: TextStyle(
+                      style: const TextStyle(
                         color: blanc,
                         fontWeight: FontWeight.w700,
                         fontSize: 16,
                       ),
                     ),
-                    SizedBox(width: 8),
+                    const SizedBox(width: 8),
                     Icon(
                       _currentStep == 2 ? Icons.check : Icons.arrow_forward,
                       color: blanc,
@@ -2172,7 +2193,6 @@ Widget _buildPhoneFieldWithIndicatif({
     _pageController.dispose();
     _capitalController.dispose();
     _dureeController.dispose();
-    _professionController.dispose();
     _beneficiaireNomController.dispose();
     _beneficiaireContactController.dispose();
     _personneContactNomController.dispose();
@@ -2182,40 +2202,40 @@ Widget _buildPhoneFieldWithIndicatif({
 }
 
 // Dialog de chargement moderne
-class _LoadingDialog extends StatelessWidget {
+class LoadingDialog extends StatelessWidget {
   final String paymentMethod;
-  const _LoadingDialog({required this.paymentMethod});
+  const LoadingDialog({super.key, required this.paymentMethod});
 
   @override
   Widget build(BuildContext context) {
     return Dialog(
       backgroundColor: Colors.transparent,
       child: Container(
-        padding: EdgeInsets.all(24),
+        padding: const EdgeInsets.all(24),
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(20),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.1),
+              color: Colors.black.withValues(alpha: 0.1),
               blurRadius: 20,
-              offset: Offset(0, 8),
+              offset: const Offset(0, 8),
             ),
           ],
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
+            SizedBox(
               width: 60,
               height: 60,
-              child: CircularProgressIndicator(
+              child: const CircularProgressIndicator(
                 color: Color(0xFF002B6B),
                 strokeWidth: 3,
               ),
             ),
-            SizedBox(height: 20),
-            Text(
+            const SizedBox(height: 20),
+            const Text(
               'Traitement en cours',
               style: TextStyle(
                 fontSize: 18,
@@ -2223,11 +2243,11 @@ class _LoadingDialog extends StatelessWidget {
                 color: Color(0xFF002B6B),
               ),
             ),
-            SizedBox(height: 8),
+            const SizedBox(height: 8),
             Text(
               'Paiement via $paymentMethod...',
               textAlign: TextAlign.center,
-              style: TextStyle(
+              style: const TextStyle(
                 color: Color(0xFF64748B),
                 fontSize: 14,
               ),
@@ -2240,24 +2260,24 @@ class _LoadingDialog extends StatelessWidget {
 }
 
 // Dialog de succès moderne
-class _SuccessDialog extends StatelessWidget {
+class SuccessDialog extends StatelessWidget {
   final bool isPaid;
-  const _SuccessDialog({required this.isPaid});
+  const SuccessDialog({super.key, required this.isPaid});
 
   @override
   Widget build(BuildContext context) {
     return Dialog(
       backgroundColor: Colors.transparent,
       child: Container(
-        padding: EdgeInsets.all(24),
+        padding: const EdgeInsets.all(24),
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(20),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.1),
+              color: Colors.black.withValues(alpha: 0.1),
               blurRadius: 20,
-              offset: Offset(0, 8),
+              offset: const Offset(0, 8),
             ),
           ],
         ),
@@ -2268,37 +2288,37 @@ class _SuccessDialog extends StatelessWidget {
               width: 80,
               height: 80,
               decoration: BoxDecoration(
-                color: isPaid ? Color(0xFF10B981).withOpacity(0.1) : Color(0xFFF59E0B).withOpacity(0.1),
+                color: isPaid ? const Color(0xFF10B981).withValues(alpha: 0.1) : const Color(0xFFF59E0B).withValues(alpha: 0.1),
                 shape: BoxShape.circle,
               ),
               child: Icon(
                 isPaid ? Icons.check_circle : Icons.schedule,
-                color: isPaid ? Color(0xFF10B981) : Color(0xFFF59E0B),
+                color: isPaid ? const Color(0xFF10B981) : const Color(0xFFF59E0B),
                 size: 40,
               ),
             ),
-            SizedBox(height: 20),
-            Text(
-              isPaid ? 'Souscription Réussie!' : 'Proposition Enregistrée!',
+            const SizedBox(height: 20),
+            const Text(
+              'Souscription Réussie!',
               style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.w700,
                 color: Color(0xFF002B6B),
               ),
             ),
-            SizedBox(height: 12),
+            const SizedBox(height: 12),
             Text(
               isPaid
                 ? 'Félicitations! Votre contrat CORIS FAMILIS est maintenant actif. Vous recevrez un email de confirmation sous peu.'
                 : 'Votre proposition a été enregistrée avec succès. Vous pouvez effectuer le paiement plus tard depuis votre espace client.',
               textAlign: TextAlign.center,
-              style: TextStyle(
+              style: const TextStyle(
                 color: Color(0xFF64748B),
                 fontSize: 14,
                 height: 1.4,
               ),
             ),
-            SizedBox(height: 24),
+            const SizedBox(height: 24),
             SizedBox(
               width: double.infinity,
               child: ElevatedButton(
@@ -2306,13 +2326,13 @@ class _SuccessDialog extends StatelessWidget {
                   Navigator.of(context).popUntil((route) => route.isFirst);
                 },
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: Color(0xFF002B6B),
-                  padding: EdgeInsets.symmetric(vertical: 16),
+                  backgroundColor: const Color(0xFF002B6B),
+                  padding: const EdgeInsets.symmetric(vertical: 16),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
                 ),
-                child: Text(
+                child: const Text(
                   'Retour à l\'accueil',
                   style: TextStyle(
                     color: Colors.white,
@@ -2329,10 +2349,11 @@ class _SuccessDialog extends StatelessWidget {
 }
 
 // Bottom sheet de paiement moderne
-class _PaymentBottomSheet extends StatelessWidget {
+class PaymentBottomSheet extends StatelessWidget {
   final Function(String) onPayNow;
   final VoidCallback onPayLater;
-  const _PaymentBottomSheet({
+  const PaymentBottomSheet({
+    super.key,
     required this.onPayNow,
     required this.onPayLater,
   });
@@ -2342,18 +2363,18 @@ class _PaymentBottomSheet extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.1),
+            color: Colors.black.withValues(alpha: 0.1),
             blurRadius: 20,
-            offset: Offset(0, -4),
+            offset: const Offset(0, -4),
           ),
         ],
       ),
       child: SafeArea(
         child: Padding(
-          padding: EdgeInsets.all(20),
+          padding: const EdgeInsets.all(20),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -2365,13 +2386,13 @@ class _PaymentBottomSheet extends StatelessWidget {
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
-              SizedBox(height: 24),
+              const SizedBox(height: 24),
 
               Row(
                 children: [
-                  Icon(Icons.payment, color: Color(0xFF002B6B), size: 28),
-                  SizedBox(width: 12),
-                  Text(
+                  Icon(Icons.payment, color: const Color(0xFF002B6B), size: 28),
+                  const SizedBox(width: 12),
+                  const Text(
                     'Options de Paiement',
                     style: TextStyle(
                       fontSize: 22,
@@ -2382,7 +2403,7 @@ class _PaymentBottomSheet extends StatelessWidget {
                 ],
               ),
 
-              SizedBox(height: 24),
+              const SizedBox(height: 24),
 
               _buildPaymentOption(
                 'Wave',
@@ -2392,7 +2413,7 @@ class _PaymentBottomSheet extends StatelessWidget {
                 () => onPayNow('Wave'),
               ),
 
-              SizedBox(height: 12),
+              const SizedBox(height: 12),
 
               _buildPaymentOption(
                 'Orange Money',
@@ -2402,14 +2423,14 @@ class _PaymentBottomSheet extends StatelessWidget {
                 () => onPayNow('Orange Money'),
               ),
 
-              SizedBox(height: 24),
+              const SizedBox(height: 24),
 
               Row(
                 children: [
                   Expanded(child: Divider(color: Colors.grey[300])),
                   Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 16),
-                    child: Text(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: const Text(
                       'OU',
                       style: TextStyle(
                         color: Color(0xFF64748B),
@@ -2421,15 +2442,15 @@ class _PaymentBottomSheet extends StatelessWidget {
                 ],
               ),
 
-              SizedBox(height: 20),
+              const SizedBox(height: 20),
 
               SizedBox(
                 width: double.infinity,
                 child: OutlinedButton(
                   onPressed: onPayLater,
                   style: OutlinedButton.styleFrom(
-                    side: BorderSide(color: Color(0xFF002B6B), width: 2),
-                    padding: EdgeInsets.symmetric(vertical: 16),
+                    side: const BorderSide(color: Color(0xFF002B6B), width: 2),
+                    padding: const EdgeInsets.symmetric(vertical: 16),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
@@ -2437,9 +2458,9 @@ class _PaymentBottomSheet extends StatelessWidget {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(Icons.schedule, color: Color(0xFF002B6B)),
-                      SizedBox(width: 8),
-                      Text(
+                      Icon(Icons.schedule, color: const Color(0xFF002B6B)),
+                      const SizedBox(width: 8),
+                      const Text(
                         'Payer plus tard',
                         style: TextStyle(
                           color: Color(0xFF002B6B),
@@ -2472,39 +2493,39 @@ class _PaymentBottomSheet extends StatelessWidget {
       borderRadius: BorderRadius.circular(16),
       child: Container(
         width: double.infinity,
-        padding: EdgeInsets.all(20),
+        padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
-          color: Color(0xFFF8FAFC),
+          color: const Color(0xFFF8FAFC),
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: Colors.grey.withOpacity(0.2)),
+          border: Border.all(color: Colors.grey.withValues(alpha: 0.2)),
         ),
         child: Row(
           children: [
             Container(
-              padding: EdgeInsets.all(12),
+              padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: color.withOpacity(0.1),
+                color: color.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Icon(icon, color: color, size: 24),
             ),
-            SizedBox(width: 16),
+            const SizedBox(width: 16),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     title,
-                    style: TextStyle(
+                    style: const TextStyle(
                       fontWeight: FontWeight.w600,
                       color: Color(0xFF002B6B),
                       fontSize: 16,
                     ),
                   ),
-                  SizedBox(height: 4),
+                  const SizedBox(height: 4),
                   Text(
                     subtitle,
-                    style: TextStyle(
+                    style: const TextStyle(
                       color: Color(0xFF64748B),
                       fontSize: 12,
                     ),
@@ -2514,7 +2535,7 @@ class _PaymentBottomSheet extends StatelessWidget {
             ),
             Icon(
               Icons.arrow_forward_ios,
-              color: Color(0xFF64748B),
+              color: const Color(0xFF64748B),
               size: 16,
             ),
           ],

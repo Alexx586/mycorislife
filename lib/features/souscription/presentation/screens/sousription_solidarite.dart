@@ -6,6 +6,21 @@ import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'dart:io';
 import 'package:mycorislife/services/subscription_service.dart'; 
+
+// Couleurs globales
+const Color bleuCoris = Color(0xFF002B6B);
+const Color rougeCoris = Color(0xFFE30613);
+const Color blanc = Colors.white;
+const Color fondGris = Color(0xFFF5F7FA);
+const Color texteGris = Color(0xFF666666);
+const Color grisClair = Color(0xFFE0E0E0);
+const Color bleuSecondaire = Color(0xFF1E4A8C);
+const Color fondCarte = Color(0xFFF8FAFC);
+const Color grisTexte = Color(0xFF64748B);
+const Color vertSucces = Color(0xFF10B981);
+const Color orangeWarning = Color(0xFFF59E0B);
+const Color grisLeger = Color(0xFFF1F5F9);
+
 class Membre {
   String nomPrenom;
   DateTime dateNaissance;
@@ -21,33 +36,19 @@ class SouscriptionSolidaritePage extends StatefulWidget {
   final int? nbAscendants;
 
   const SouscriptionSolidaritePage({
-    Key? key,
+    super.key,
     this.capital,
     this.periodicite,
     this.nbConjoints,
     this.nbEnfants,
     this.nbAscendants,
-  }) : super(key: key);
+  });
 
   @override
   State<SouscriptionSolidaritePage> createState() => _SouscriptionSolidaritePageState();
 }
 
 class _SouscriptionSolidaritePageState extends State<SouscriptionSolidaritePage> {
-  static const Color bleuCoris = Color(0xFF002B6B);
-  static const Color rougeCoris = Color(0xFFE30613);
-  static const Color vertCoris = Color(0xFF00A650);
-  static const Color blanc = Colors.white;
-  static const Color fondGris = Color(0xFFF5F7FA);
-  static const Color texteGris = Color(0xFF666666);
-  static const Color grisClair = Color(0xFFE0E0E0);
-  static const Color bleuSecondaire = Color(0xFF1E4A8C);
-  static const Color fondCarte = Color(0xFFF8FAFC);
-  static const Color grisTexte = Color(0xFF64748B);
-  static const Color vertSucces = Color(0xFF10B981);
-  static const Color orangeWarning = Color(0xFFF59E0B);
-  static const Color grisLeger = Color(0xFFF1F5F9);
-
   int _currentStep = 0;
   final PageController _pageController = PageController();
   final _formKey = GlobalKey<FormState>();
@@ -68,8 +69,7 @@ class _SouscriptionSolidaritePageState extends State<SouscriptionSolidaritePage>
   // Données utilisateur
   Map<String, dynamic> _userData = {};
   final storage = FlutterSecureStorage();
-bool _isLoading = true;
-DateTime? _dateNaissance;
+  bool _isLoading = true;
 
   // Contrôleurs pour l'étape 2 (bénéficiaire et contact d'urgence)
   final TextEditingController _beneficiaireNomController = TextEditingController();
@@ -106,89 +106,81 @@ DateTime? _dateNaissance;
     1000000: {'mensuel': 1720, 'trimestriel': 5111, 'semestriel': 10123, 'annuelle': 19848},
     1500000: {'mensuel': 2580, 'trimestriel': 7666, 'semestriel': 15184, 'annuelle': 29773},
     2000000: {'mensuel': 3440, 'trimestriel': 10222, 'semestriel': 20245, 'annuelle': 39697},
-
   };
   final Map<int, Map<String, int>> surprimesEnfantsSupplementaires = {
     500000: {'mensuel': 124, 'trimestriel': 370, 'semestriel': 732, 'annuelle': 1435},
     1000000: {'mensuel': 249, 'trimestriel': 739, 'semestriel': 1464, 'annuelle': 2870},
     1500000: {'mensuel': 373, 'trimestriel': 1109, 'semestriel': 2196, 'annuelle': 4306},
     2000000: {'mensuel': 498, 'trimestriel': 1478, 'semestriel': 2928, 'annuelle': 5741},
-
   };
   final Map<int, Map<String, int>> surprimesAscendants = {
     500000: {'mensuel': 1547, 'trimestriel': 4596, 'semestriel': 9104, 'annuelle': 17850},
     1000000: {'mensuel': 3094, 'trimestriel': 9193, 'semestriel': 18207, 'annuelle': 35700},
     1500000: {'mensuel': 4641, 'trimestriel': 13789, 'semestriel': 27311, 'annuelle': 53550},
     2000000: {'mensuel': 6188, 'trimestriel': 18386, 'semestriel': 36414, 'annuelle': 71400},
-
   };
 
-
-Future<void> _loadUserData() async {
-  try {
-    final token = await storage.read(key: 'token');
-    if (token == null) {
-      setState(() => _isLoading = false);
-      return;
-    }
-    
-    final response = await http.get(
-      Uri.parse('${AppConfig.baseUrl}/auth/profile'),
-      headers: {
-        'Authorization': 'Bearer $token',
-        'Content-Type': 'application/json',
-      },
-    );
-    
-    if (response.statusCode == 200) {
-      final data = jsonDecode(response.body);
-      setState(() {
-        _userData = data;
-        // Extraire la date de naissance et calculer l'âge
-        if (_userData['date_naissance'] != null) {
-          _dateNaissance = DateTime.parse(_userData['date_naissance']);
-          final maintenant = DateTime.now();
-          if (maintenant.month < _dateNaissance!.month ||
-              (maintenant.month == _dateNaissance!.month && maintenant.day < _dateNaissance!.day)) {
-           ;
-          }
+  Future<void> _loadUserData() async {
+    try {
+      final token = await storage.read(key: 'token');
+      if (token == null) {
+        if (mounted) {
+          setState(() => _isLoading = false);
         }
-        _isLoading = false;
-      });
-    } else {
-      setState(() => _isLoading = false);
+        return;
+      }
+      
+      final response = await http.get(
+        Uri.parse('${AppConfig.baseUrl}/auth/profile'),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+        },
+      );
+      
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        if (mounted) {
+          setState(() {
+            _userData = data;
+            _isLoading = false;
+          });
+        }
+      } else {
+        if (mounted) {
+          setState(() => _isLoading = false);
+        }
+      }
+    } catch (e) {
+      debugPrint('Erreur chargement données utilisateur: $e');
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
     }
-  } catch (e) {
-    debugPrint('Erreur chargement données utilisateur: $e');
-    setState(() => _isLoading = false);
   }
-}
 
   @override
-void initState() {
-  super.initState();
-  
-  // Préremplir avec les valeurs de simulation si fournies
-  selectedCapital = widget.capital ?? 500000;
-  selectedPeriodicite = widget.periodicite ?? 'Mensuel';
-  nbConjoints = widget.nbConjoints ?? 1;
-  nbEnfants = widget.nbEnfants ?? 1;
-  nbAscendants = widget.nbAscendants ?? 0;
-  
-  // Initialiser les listes de membres
-  conjoints = List.generate(nbConjoints, (index) => Membre(nomPrenom: '', dateNaissance: DateTime.now()));
-  enfants = List.generate(nbEnfants, (index) => Membre(nomPrenom: '', dateNaissance: DateTime.now()));
-  ascendants = List.generate(nbAscendants, (index) => Membre(nomPrenom: '', dateNaissance: DateTime.now()));
-  
-  // Calculer la prime initiale
-  _calculerPrime();
-  
-  // Charger les données utilisateur
-  _loadUserData();
-}
-
-  
-  
+  void initState() {
+    super.initState();
+    
+    // Préremplir avec les valeurs de simulation si fournies
+    selectedCapital = widget.capital ?? 500000;
+    selectedPeriodicite = widget.periodicite ?? 'Mensuel';
+    nbConjoints = widget.nbConjoints ?? 1;
+    nbEnfants = widget.nbEnfants ?? 1;
+    nbAscendants = widget.nbAscendants ?? 0;
+    
+    // Initialiser les listes de membres
+    conjoints = List.generate(nbConjoints, (index) => Membre(nomPrenom: '', dateNaissance: DateTime.now()));
+    enfants = List.generate(nbEnfants, (index) => Membre(nomPrenom: '', dateNaissance: DateTime.now()));
+    ascendants = List.generate(nbAscendants, (index) => Membre(nomPrenom: '', dateNaissance: DateTime.now()));
+    
+    // Calculer la prime initiale
+    _calculerPrime();
+    
+    // Charger les données utilisateur
+    _loadUserData();
+  }
 
   void _calculerPrime() {
     if (selectedCapital == null) return;
@@ -218,17 +210,162 @@ void initState() {
     );
   }
 
+  // MÉTHODES CRITIQUES POUR LE STATUT DE PAIEMENT
+  Future<int> _saveSubscriptionData() async {
+    try {
+      final subscriptionService = SubscriptionService();
+      
+      // Convertir les listes de membres en format JSON
+      final conjointsData = conjoints.map((membre) => {
+        'nom_prenom': membre.nomPrenom,
+        'date_naissance': membre.dateNaissance.toIso8601String(),
+      }).toList();
+      
+      final enfantsData = enfants.map((membre) => {
+        'nom_prenom': membre.nomPrenom,
+        'date_naissance': membre.dateNaissance.toIso8601String(),
+      }).toList();
+      
+      final ascendantsData = ascendants.map((membre) => {
+        'nom_prenom': membre.nomPrenom,
+        'date_naissance': membre.dateNaissance.toIso8601String(),
+      }).toList();
+
+      final subscriptionData = {
+        'product_type': 'coris_solidarite',
+        'capital': selectedCapital,
+        'periodicite': selectedPeriodicite.toLowerCase(),
+        'prime_totale': primeTotaleResult,
+        'nombre_conjoints': nbConjoints,
+        'nombre_enfants': nbEnfants,
+        'nombre_ascendants': nbAscendants,
+        'conjoints': conjointsData,
+        'enfants': enfantsData,
+        'ascendants': ascendantsData,
+        'beneficiaire': {
+          'nom': _beneficiaireNomController.text.trim(),
+          'contact': '$_selectedBeneficiaireIndicatif ${_beneficiaireContactController.text.trim()}',
+          'lien_parente': _selectedLienParente,
+        },
+        'contact_urgence': {
+          'nom': _personneContactNomController.text.trim(),
+          'contact': '$_selectedContactIndicatif ${_personneContactTelController.text.trim()}',
+          'lien_parente': _selectedLienParenteUrgence,
+        },
+        'piece_identite': _pieceIdentite?.path.split('/').last ?? '',
+        // NE PAS inclure 'status' ici - il sera 'proposition' par défaut dans la base
+      };
+
+      final response = await subscriptionService.createSubscription(subscriptionData);
+      final responseData = jsonDecode(response.body);
+      
+      if (response.statusCode != 201 || !responseData['success']) {
+        throw Exception(responseData['message'] ?? 'Erreur lors de la sauvegarde');
+      }
+      
+      // RETOURNER l'ID de la souscription créée
+      return responseData['data']['id'];
+      
+    } catch (e) {
+      debugPrint('Erreur sauvegarde souscription: $e');
+      rethrow;
+    }
+  }
+
+  Future<void> _updatePaymentStatus(int subscriptionId, bool paymentSuccess, {String? paymentMethod}) async {
+    try {
+      final subscriptionService = SubscriptionService();
+      final response = await subscriptionService.updatePaymentStatus(
+        subscriptionId, 
+        paymentSuccess,
+        paymentMethod: paymentMethod,
+      );
+      
+      final responseData = jsonDecode(response.body);
+      
+      if (response.statusCode != 200 || !responseData['success']) {
+        throw Exception(responseData['message'] ?? 'Erreur lors de la mise à jour du statut');
+      }
+      
+      debugPrint('Statut mis à jour: ${paymentSuccess ? 'contrat' : 'proposition'}');
+      
+    } catch (e) {
+      debugPrint('Erreur mise à jour statut: $e');
+      rethrow;
+    }
+  }
+
+  Future<bool> _simulatePayment(String paymentMethod) async {
+    // Simulation d'un délai de paiement
+    await Future.delayed(const Duration(seconds: 2));
+    
+    // Pour la démo, retournez true pour succès, false pour échec
+    return true; // Changez en false pour tester l'échec
+  }
+
+  void _processPayment(String paymentMethod) async {
+    if (!mounted) return;
+    showDialog(
+      context: context, 
+      barrierDismissible: false, 
+      builder: (context) => _LoadingDialog(paymentMethod: paymentMethod)
+    );
+   
+    try {
+      // ÉTAPE 1: Sauvegarder la souscription (statut: 'proposition' par défaut)
+      final subscriptionId = await _saveSubscriptionData();
+      
+      // ÉTAPE 2: Simuler le paiement
+      final paymentSuccess = await _simulatePayment(paymentMethod);
+      
+      // ÉTAPE 3: Mettre à jour le statut selon le résultat du paiement
+      await _updatePaymentStatus(subscriptionId, paymentSuccess, paymentMethod: paymentMethod);
+      
+      if (mounted) {
+        Navigator.pop(context); // Fermer le loading
+        
+        if (paymentSuccess) {
+          _showSuccessDialog(true); // Contrat activé
+        } else {
+          _showErrorSnackBar('Paiement échoué. Votre proposition a été sauvegardée.');
+        }
+      }
+      
+    } catch (e) {
+      if (mounted) {
+        Navigator.pop(context);
+        _showErrorSnackBar('Erreur lors du traitement: $e');
+      }
+    }
+  }
+
+  void _saveAsProposition() async {
+    try {
+      // Sauvegarde avec statut 'proposition' par défaut
+      await _saveSubscriptionData();
+      if (mounted) {
+        _showSuccessDialog(false);
+      }
+    } catch (e) {
+      if (mounted) {
+        _showErrorSnackBar('Erreur lors de la sauvegarde: $e');
+      }
+    }
+  }
+
+  // FIN DES MÉTHODES CRITIQUES
+
   Widget _buildModernHeader() {
     return Container(
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [bleuCoris, bleuCoris.withOpacity(0.8)],
+          colors: [bleuCoris, bleuCoris.withValues(alpha: 0.8)],
         ),
         boxShadow: [
           BoxShadow(
-            color: bleuCoris.withOpacity(0.3),
+            color: bleuCoris.withValues(alpha: 0.3),
             blurRadius: 15,
             offset: const Offset(0, 8),
           ),
@@ -277,7 +414,7 @@ void initState() {
         borderRadius: BorderRadius.circular(16), 
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05), 
+            color: Colors.black.withValues(alpha: 0.05), 
             blurRadius: 20, 
             offset: const Offset(0, 4)
           )
@@ -384,7 +521,7 @@ void initState() {
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.1),
+            color: Colors.black.withValues(alpha: 0.1),
             blurRadius: 10,
             offset: const Offset(0, 5),
           ),
@@ -424,7 +561,7 @@ void initState() {
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.1),
+            color: Colors.black.withValues(alpha: 0.1),
             blurRadius: 10,
             offset: const Offset(0, 5),
           ),
@@ -465,7 +602,7 @@ void initState() {
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.1),
+            color: Colors.black.withValues(alpha: 0.1),
             blurRadius: 10,
             offset: const Offset(0, 5),
           ),
@@ -579,7 +716,7 @@ void initState() {
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.1),
+            color: Colors.black.withValues(alpha: 0.1),
             blurRadius: 10,
             offset: const Offset(0, 5),
           ),
@@ -601,7 +738,7 @@ void initState() {
             initialValue: membre.nomPrenom,
             decoration: InputDecoration(
               labelText: 'Nom et prénom',
-              labelStyle: TextStyle(color: bleuCoris.withOpacity(0.7)),
+              labelStyle: TextStyle(color: bleuCoris.withValues(alpha: 0.7)),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10),
                 borderSide: BorderSide(color: grisClair, width: 1),
@@ -624,7 +761,7 @@ void initState() {
             readOnly: true,
             decoration: InputDecoration(
               labelText: 'Date de naissance',
-              labelStyle: TextStyle(color: bleuCoris.withOpacity(0.7)),
+              labelStyle: TextStyle(color: bleuCoris.withValues(alpha: 0.7)),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10),
                 borderSide: BorderSide(color: grisClair, width: 1),
@@ -646,23 +783,25 @@ void initState() {
             style: TextStyle(color: bleuCoris, fontSize: 16),
             onTap: () async {
               final DateTime? picked = await showDatePicker(
-                context: context,
-                initialDate: membre.dateNaissance,
-                firstDate: DateTime(1900),
-                lastDate: DateTime.now(),
-                builder: (context, child) {
-                  return Theme(
-                    data: ThemeData.light().copyWith(
-                      colorScheme: ColorScheme.light(
-                        primary: bleuCoris,
-                        onPrimary: Colors.white,
-                      ),
-                      dialogBackgroundColor: Colors.white,
-                    ),
-                    child: child!,
-                  );
-                },
-              );
+  context: context,
+  initialDate: membre.dateNaissance,
+  firstDate: DateTime(1900),
+  lastDate: DateTime.now(),
+  builder: (context, child) {
+    return Theme(
+      data: ThemeData.light().copyWith(
+        colorScheme: const ColorScheme.light(
+          primary: bleuCoris,
+          onPrimary: Colors.white,
+        ),
+        dialogTheme: DialogThemeData(  // Remplace dialogBackgroundColor
+          backgroundColor: Colors.white,
+        ),
+      ),
+      child: child!,
+    );
+  },
+);
               if (picked != null && picked != membre.dateNaissance) {
                 onChanged(Membre(nomPrenom: membre.nomPrenom, dateNaissance: picked));
               }
@@ -769,94 +908,6 @@ void initState() {
     );
   }
 
-
-
-
-   Future<void> _saveSubscriptionData() async {
-    try {
-      final subscriptionService = SubscriptionService();
-      
-      // Convertir les listes de membres en format JSON
-      final conjointsData = conjoints.map((membre) => {
-        'nom_prenom': membre.nomPrenom,
-        'date_naissance': membre.dateNaissance.toIso8601String(),
-      }).toList();
-      
-      final enfantsData = enfants.map((membre) => {
-        'nom_prenom': membre.nomPrenom,
-        'date_naissance': membre.dateNaissance.toIso8601String(),
-      }).toList();
-      
-      final ascendantsData = ascendants.map((membre) => {
-        'nom_prenom': membre.nomPrenom,
-        'date_naissance': membre.dateNaissance.toIso8601String(),
-      }).toList();
-
-      final subscriptionData = {
-        'product_type': 'coris_solidarite',
-        'capital': selectedCapital,
-        'periodicite': selectedPeriodicite.toLowerCase(),
-        'prime_totale': primeTotaleResult,
-        'nombre_conjoints': nbConjoints,
-        'nombre_enfants': nbEnfants,
-        'nombre_ascendants': nbAscendants,
-        'conjoints': conjointsData,
-        'enfants': enfantsData,
-        'ascendants': ascendantsData,
-        'beneficiaire': {
-          'nom': _beneficiaireNomController.text.trim(),
-          'contact': '$_selectedBeneficiaireIndicatif ${_beneficiaireContactController.text.trim()}',
-          'lien_parente': _selectedLienParente,
-        },
-        'contact_urgence': {
-          'nom': _personneContactNomController.text.trim(),
-          'contact': '$_selectedContactIndicatif ${_personneContactTelController.text.trim()}',
-          'lien_parente': _selectedLienParenteUrgence,
-        },
-        'piece_identite': _pieceIdentite?.path.split('/').last ?? '',
-        'status': 'proposition',
-      };
-
-      final response = await subscriptionService.createSubscription(subscriptionData);
-      final responseData = jsonDecode(response.body);
-      
-      if (response.statusCode != 201 || !responseData['success']) {
-        throw Exception(responseData['message'] ?? 'Erreur lors de la sauvegarde');
-      }
-      
-      
-    } catch (e) {
-      rethrow;
-    }
-  }
-
-  void _processPayment(String paymentMethod) async {
-    showDialog(
-      context: context, 
-      barrierDismissible: false, 
-      builder: (context) => _LoadingDialog(paymentMethod: paymentMethod)
-    );
-   
-    try {
-      await _saveSubscriptionData();
-      await Future.delayed(const Duration(seconds: 3));
-      Navigator.pop(context);
-      _showSuccessDialog(true);
-    } catch (e) {
-      Navigator.pop(context);
-      _showErrorSnackBar('Erreur lors de la sauvegarde: $e');
-    }
-  }
-
-  void _saveAsProposition() async {
-    try {
-      await _saveSubscriptionData();
-      _showSuccessDialog(false);
-    } catch (e) {
-      _showErrorSnackBar('Erreur lors de la sauvegarde: $e');
-    }
-  }
-
   Widget _buildFormSection(String title, IconData icon, List<Widget> children) {
     return Container(
       padding: const EdgeInsets.all(20), 
@@ -865,7 +916,7 @@ void initState() {
         borderRadius: BorderRadius.circular(16), 
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05), 
+            color: Colors.black.withValues(alpha: 0.05), 
             blurRadius: 10, 
             offset: const Offset(0, 2)
           )
@@ -895,8 +946,6 @@ void initState() {
     );
   }
 
-  
-
   Widget _buildModernTextField({
     required TextEditingController controller,
     required String label,
@@ -908,12 +957,12 @@ void initState() {
       keyboardType: keyboardType,
       decoration: InputDecoration(
         labelText: label,
-        labelStyle: TextStyle(color: bleuCoris.withOpacity(0.7)),
+        labelStyle: TextStyle(color: bleuCoris.withValues(alpha: 0.7)),
         prefixIcon: Container(
           margin: const EdgeInsets.all(8), 
           padding: const EdgeInsets.all(8), 
           decoration: BoxDecoration(
-            color: bleuCoris.withOpacity(0.1), 
+            color: bleuCoris.withValues(alpha: 0.1), 
             borderRadius: BorderRadius.circular(8)
           ), 
           child: Icon(icon, color: bleuCoris, size: 20)
@@ -987,7 +1036,7 @@ void initState() {
                   contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
                   hintText: '00 00 00 00',
                   hintStyle: const TextStyle(fontSize: 14),
-                  prefixIcon: Icon(Icons.phone_outlined, size: 20, color: bleuCoris.withOpacity(0.7)),
+                  prefixIcon: Icon(Icons.phone_outlined, size: 20, color: bleuCoris.withValues(alpha: 0.7)),
                   filled: true,
                   fillColor: fondCarte,
                   border: OutlineInputBorder(
@@ -1027,12 +1076,12 @@ void initState() {
       value: value,
       decoration: InputDecoration(
         labelText: label,
-        labelStyle: TextStyle(color: bleuCoris.withOpacity(0.7)),
+        labelStyle: TextStyle(color: bleuCoris.withValues(alpha: 0.7)),
         prefixIcon: Container(
           margin: const EdgeInsets.all(8), 
           padding: const EdgeInsets.all(8), 
           decoration: BoxDecoration(
-            color: bleuCoris.withOpacity(0.1), 
+            color: bleuCoris.withValues(alpha: 0.1), 
             borderRadius: BorderRadius.circular(8)
           ), 
           child: Icon(icon, color: bleuCoris, size: 20)
@@ -1070,7 +1119,7 @@ void initState() {
         borderRadius: BorderRadius.circular(16), 
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05), 
+            color: Colors.black.withValues(alpha: 0.05), 
             blurRadius: 10, 
             offset: const Offset(0, 2)
           )
@@ -1101,10 +1150,10 @@ void initState() {
               width: double.infinity, 
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: _pieceIdentite != null ? vertSucces.withOpacity(0.1) : bleuCoris.withOpacity(0.05), 
+                color: _pieceIdentite != null ? vertSucces.withValues(alpha: 0.1) : bleuCoris.withValues(alpha: 0.05), 
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(
-                  color: _pieceIdentite != null ? vertSucces : bleuCoris.withOpacity(0.3), 
+                  color: _pieceIdentite != null ? vertSucces : bleuCoris.withValues(alpha: 0.3), 
                   width: 2
                 ),
               ),
@@ -1154,20 +1203,25 @@ void initState() {
         allowedExtensions: ['pdf', 'jpg', 'jpeg', 'png'],
       );
       if (result != null) {
-        setState(() => _pieceIdentite = File(result.files.single.path!));
-        _showSuccessSnackBar('Document ajouté avec succès');
+        if (mounted) {
+          setState(() => _pieceIdentite = File(result.files.single.path!));
+          _showSuccessSnackBar('Document ajouté avec succès');
+        }
       }
     } catch (e) {
-      _showErrorSnackBar('Erreur lors de la sélection du fichier');
+      if (mounted) {
+        _showErrorSnackBar('Erreur lors de la sélection du fichier');
+      }
     }
   }
 
   void _showErrorSnackBar(String message) {
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Row(
           children: [
-            Icon(Icons.error_outline, color: blanc), 
+            const Icon(Icons.error_outline, color: blanc), 
             const SizedBox(width: 12), 
             Text(message)
           ]
@@ -1178,11 +1232,12 @@ void initState() {
   }
 
   void _showSuccessSnackBar(String message) {
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Row(
           children: [
-            Icon(Icons.check_circle, color: blanc), 
+            const Icon(Icons.check_circle, color: blanc), 
             const SizedBox(width: 12), 
             Text(message)
           ]
@@ -1293,9 +1348,9 @@ void initState() {
           Container(
             padding: const EdgeInsets.all(12), 
             decoration: BoxDecoration(
-              color: orangeWarning.withOpacity(0.1), 
+              color: orangeWarning.withValues(alpha: 0.1), 
               borderRadius: BorderRadius.circular(12), 
-              border: Border.all(color: orangeWarning.withOpacity(0.3))
+              border: Border.all(color: orangeWarning.withValues(alpha: 0.3))
             ),
             child: Column(
               children: [
@@ -1378,7 +1433,7 @@ void initState() {
         borderRadius: BorderRadius.circular(12), 
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05), 
+            color: Colors.black.withValues(alpha: 0.05), 
             blurRadius: 10, 
             offset: const Offset(0, 2)
           )
@@ -1392,7 +1447,7 @@ void initState() {
               Container(
                 padding: const EdgeInsets.all(6), 
                 decoration: BoxDecoration(
-                  color: color.withOpacity(0.1), 
+                  color: color.withValues(alpha: 0.1), 
                   borderRadius: BorderRadius.circular(6)
                 ), 
                 child: Icon(icon, color: color, size: 18)
@@ -1510,26 +1565,27 @@ void initState() {
   }
 
   void _showPaymentOptions() {
-    showModalBottomSheet(
-      context: context, 
-      isScrollControlled: true, 
-      backgroundColor: Colors.transparent, 
-      builder: (context) => _PaymentBottomSheet(
-        onPayNow: _processPayment, 
-        onPayLater: _saveAsProposition
-      )
-    );
+    if (mounted) {
+      showModalBottomSheet(
+        context: context, 
+        isScrollControlled: true, 
+        backgroundColor: Colors.transparent, 
+        builder: (context) => _PaymentBottomSheet(
+          onPayNow: _processPayment, 
+          onPayLater: _saveAsProposition
+        )
+      );
+    }
   }
 
-  
-
-
   void _showSuccessDialog(bool isPaid) {
-    showDialog(
-      context: context, 
-      barrierDismissible: false, 
-      builder: (context) => _SuccessDialog(isPaid: isPaid)
-    );
+    if (mounted) {
+      showDialog(
+        context: context, 
+        barrierDismissible: false, 
+        builder: (context) => _SuccessDialog(isPaid: isPaid)
+      );
+    }
   }
 
   void _nextStep() {
@@ -1577,7 +1633,7 @@ void initState() {
                     color: blanc, 
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withOpacity(0.05), 
+                        color: Colors.black.withValues(alpha: 0.05), 
                         blurRadius: 20, 
                         offset: const Offset(0, -4)
                       )
@@ -1620,7 +1676,7 @@ void initState() {
                               padding: const EdgeInsets.symmetric(vertical: 16), 
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)), 
                               elevation: 0, 
-                              shadowColor: (_currentStep == _getTotalSteps() - 1 ? bleuCoris : rougeCoris).withOpacity(0.3)
+                              shadowColor: (_currentStep == _getTotalSteps() - 1 ? bleuCoris : rougeCoris).withValues(alpha: 0.3)
                             ),
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.center, 
@@ -1668,7 +1724,7 @@ class _LoadingDialog extends StatelessWidget {
           borderRadius: BorderRadius.circular(20), 
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.1), 
+              color: Colors.black.withValues(alpha: 0.1), 
               blurRadius: 20, 
               offset: const Offset(0, 8)
             )
@@ -1677,7 +1733,7 @@ class _LoadingDialog extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min, 
           children: [
-            Container(
+            SizedBox(
               width: 60, 
               height: 60, 
               child: CircularProgressIndicator(
@@ -1686,7 +1742,7 @@ class _LoadingDialog extends StatelessWidget {
               )
             ),
             const SizedBox(height: 20), 
-            Text(
+            const Text(
               'Traitement en cours', 
               style: TextStyle(
                 fontSize: 18, 
@@ -1698,7 +1754,7 @@ class _LoadingDialog extends StatelessWidget {
             Text(
               'Paiement via $paymentMethod...', 
               textAlign: TextAlign.center, 
-              style: TextStyle(
+              style: const TextStyle(
                 color: Color(0xFF64748B), 
                 fontSize: 14
               )
@@ -1724,7 +1780,7 @@ class _SuccessDialog extends StatelessWidget {
           borderRadius: BorderRadius.circular(20), 
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.1), 
+              color: Colors.black.withValues(alpha: 0.1), 
               blurRadius: 20, 
               offset: const Offset(0, 8)
             )
@@ -1737,18 +1793,18 @@ class _SuccessDialog extends StatelessWidget {
               width: 80, 
               height: 80, 
               decoration: BoxDecoration(
-                color: isPaid ? Color(0xFF10B981).withOpacity(0.1) : Color(0xFFF59E0B).withOpacity(0.1), 
+                color: isPaid ? vertSucces.withValues(alpha: 0.1) : orangeWarning.withValues(alpha: 0.1), 
                 shape: BoxShape.circle
               ), 
               child: Icon(
                 isPaid ? Icons.check_circle : Icons.schedule, 
-                color: isPaid ? Color(0xFF10B981) : Color(0xFFF59E0B), 
+                color: isPaid ? vertSucces : orangeWarning, 
                 size: 40
               )
             ),
             const SizedBox(height: 20), 
-            Text(
-              isPaid ? 'Souscription Réussie!' : 'Proposition Enregistrée!', 
+            const Text(
+              'Souscription Réussie!', 
               style: TextStyle(
                 fontSize: 20, 
                 fontWeight: FontWeight.w700, 
@@ -1759,7 +1815,7 @@ class _SuccessDialog extends StatelessWidget {
             Text(
               isPaid ? 'Félicitations! Votre contrat CORIS SOLIDARITÉ est maintenant actif. Vous recevrez un email de confirmation sous peu.' : 'Votre proposition a été enregistrée avec succès. Vous pouvez effectuer le paiement plus tard depuis votre espace client.', 
               textAlign: TextAlign.center, 
-              style: TextStyle(
+              style: const TextStyle(
                 color: Color(0xFF64748B), 
                 fontSize: 14, 
                 height: 1.4
@@ -1775,7 +1831,7 @@ class _SuccessDialog extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(vertical: 16), 
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))
                 ), 
-                child: Text(
+                child: const Text(
                   'Retour à l\'accueil', 
                   style: TextStyle(
                     color: Colors.white, 
@@ -1803,7 +1859,7 @@ class _PaymentBottomSheet extends StatelessWidget {
         borderRadius: const BorderRadius.vertical(top: Radius.circular(20)), 
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.1), 
+            color: Colors.black.withValues(alpha: 0.1), 
             blurRadius: 20, 
             offset: const Offset(0, -4)
           )
@@ -1828,7 +1884,7 @@ class _PaymentBottomSheet extends StatelessWidget {
                 children: [
                   Icon(Icons.payment, color: Color(0xFF002B6B), size: 28), 
                   const SizedBox(width: 12), 
-                  Text(
+                  const Text(
                     'Options de Paiement', 
                     style: TextStyle(
                       fontSize: 22, 
@@ -1874,7 +1930,7 @@ class _PaymentBottomSheet extends StatelessWidget {
                     children: [
                       Icon(Icons.schedule, color: Color(0xFF002B6B), size: 20), 
                       const SizedBox(width: 8), 
-                      Text(
+                      const Text(
                         'Payer plus tard', 
                         style: TextStyle(
                           color: Color(0xFF002B6B), 
@@ -1904,14 +1960,14 @@ class _PaymentBottomSheet extends StatelessWidget {
         decoration: BoxDecoration(
           color: Color(0xFFF8FAFC), 
           borderRadius: BorderRadius.circular(16), 
-          border: Border.all(color: Colors.grey.withOpacity(0.2))
+          border: Border.all(color: Colors.grey.withValues(alpha: 0.2))
         ), 
         child: Row(
           children: [
             Container(
               padding: const EdgeInsets.all(12), 
               decoration: BoxDecoration(
-                color: color.withOpacity(0.1), 
+                color: color.withValues(alpha: 0.1), 
                 borderRadius: BorderRadius.circular(12)
               ), 
               child: Icon(icon, color: color, size: 24)

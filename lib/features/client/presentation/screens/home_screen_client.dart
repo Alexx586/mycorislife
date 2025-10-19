@@ -1,6 +1,4 @@
 import 'package:flutter/material.dart';
-import 'dart:async';
-
 
 import 'home_content.dart';
 import 'mes_propositions_page.dart';
@@ -18,7 +16,6 @@ class _HomePageState extends State<HomePage> {
   int _selectedIndex = 0;
 
   // Couleurs de la charte graphique
-  static const bleuCoris = Color(0xFF002B6B);
   static const rougeCoris = Color(0xFFE30613);
 
   // Liste des widgets pour chaque onglet de la barre de navigation

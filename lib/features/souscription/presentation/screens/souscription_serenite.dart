@@ -11,26 +11,27 @@ import 'dart:io';
 enum SimulationType { parCapital, parPrime }
 enum Periode { mensuel, trimestriel, semestriel, annuel }
 
+// Couleurs partagées (top-level pour accessibilité globale)
+const Color bleuCoris = Color(0xFF002B6B);
+const Color rougeCoris = Color(0xFFE30613);
+const Color bleuSecondaire = Color(0xFF1E4A8C);
+const Color blanc = Colors.white;
+const Color fondCarte = Color(0xFFF8FAFC);
+const Color grisTexte = Color(0xFF64748B);
+const Color grisLeger = Color(0xFFF1F5F9);
+const Color vertSucces = Color(0xFF10B981);
+const Color orangeWarning = Color(0xFFF59E0B);
+
 class SouscriptionSerenitePage extends StatefulWidget {
   final Map<String, dynamic>? simulationData;
   const SouscriptionSerenitePage({super.key, this.simulationData});
+
   @override
-  State<SouscriptionSerenitePage> createState() => _SouscriptionSerenitePageState();
+  SouscriptionSerenitePageState createState() => SouscriptionSerenitePageState();
 }
 
-class _SouscriptionSerenitePageState extends State<SouscriptionSerenitePage>
+class SouscriptionSerenitePageState extends State<SouscriptionSerenitePage>
     with TickerProviderStateMixin {
-  // Charte graphique CORIS
-  static const Color bleuCoris = Color(0xFF002B6B);
-  static const Color rougeCoris = Color(0xFFE30613);
-  static const Color bleuSecondaire = Color(0xFF1E4A8C);
-  static const Color blanc = Colors.white;
-  static const Color fondCarte = Color(0xFFF8FAFC);
-  static const Color grisTexte = Color(0xFF64748B);
-  static const Color grisLeger = Color(0xFFF1F5F9);
-  static const Color vertSucces = Color(0xFF10B981);
-  static const Color orangeWarning = Color(0xFFF59E0B);
-
   final PageController _pageController = PageController();
   late AnimationController _animationController;
   late AnimationController _progressController;
@@ -136,131 +137,131 @@ class _SouscriptionSerenitePageState extends State<SouscriptionSerenitePage>
   };
 
  @override
-void initState() {
-  super.initState();
+  void initState() {
+    super.initState();
  
-  // Initialisation des animations
-  _animationController = AnimationController(
-    duration: Duration(milliseconds: 800),
-    vsync: this,
-  );
-  _progressController = AnimationController(
-    duration: Duration(milliseconds: 1000),
-    vsync: this,
-  );
-  _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
-    CurvedAnimation(parent: _animationController, curve: Curves.easeInOut),
-  );
-  _slideAnimation = Tween<double>(begin: 50.0, end: 0.0).animate(
-    CurvedAnimation(parent: _animationController, curve: Curves.easeOutCubic),
-  );
-  _animationController.forward();
-  
-  // Pré-remplir d'abord avec les données de simulation
-  _prefillSimulationData();
-  
-  // Ensuite charger les données utilisateur
-  _loadUserData();
+    // Initialisation des animations
+    _animationController = AnimationController(
+      duration: const Duration(milliseconds: 800),
+      vsync: this,
+    );
+    _progressController = AnimationController(
+      duration: const Duration(milliseconds: 1000),
+      vsync: this,
+    );
+    _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
+      CurvedAnimation(parent: _animationController, curve: Curves.easeInOut),
+    );
+    _slideAnimation = Tween<double>(begin: 50.0, end: 0.0).animate(
+      CurvedAnimation(parent: _animationController, curve: Curves.easeOutCubic),
+    );
+    _animationController.forward();
+    
+    // Pré-remplir d'abord avec les données de simulation
+    _prefillSimulationData();
+    
+    // Ensuite charger les données utilisateur
+    _loadUserData();
  
-  // Listeners pour le calcul automatique
-  _capitalController.addListener(() {
-    _formatTextField(_capitalController);
-    if (_currentSimulation == SimulationType.parCapital && _age > 0) {
-      _effectuerCalcul();
-    }
-  });
- 
-  _primeController.addListener(() {
-    _formatTextField(_primeController);
-    if (_currentSimulation == SimulationType.parPrime && _age > 0) {
-      _effectuerCalcul();
-    }
-  });
- 
-  _dureeController.addListener(() {
-    if (_dureeController.text.isNotEmpty && _age > 0) {
-      int? duree = int.tryParse(_dureeController.text);
-      if (duree != null) {
-        setState(() {
-          _dureeEnMois = _selectedUnite == 'années' ? duree * 12 : duree;
-        });
+    // Listeners pour le calcul automatique
+    _capitalController.addListener(() {
+      _formatTextField(_capitalController);
+      if (_currentSimulation == SimulationType.parCapital && _age > 0) {
         _effectuerCalcul();
       }
-    }
-  });
-
-  // Déplacer ce code à la fin de initState()
-  WidgetsBinding.instance.addPostFrameCallback((_) {
-    // Forcer un recalcul après le premier rendu
-    if (_age > 0 && (_capitalController.text.isNotEmpty || _primeController.text.isNotEmpty)) {
-      _effectuerCalcul();
-    }
-  });
-}
-
- void _prefillSimulationData() {
-  if (widget.simulationData != null) {
-    final data = widget.simulationData!;
-    
-    // Type de simulation
-    if (data['typeSimulation'] != null) {
-      setState(() {
-        _selectedSimulationType = data['typeSimulation'];
-        _currentSimulation = data['typeSimulation'] == 'Par Capital' 
-            ? SimulationType.parCapital 
-            : SimulationType.parPrime;
-      });
-    }
-    
-    // Capital ou prime
-    if (data['capital'] != null && _currentSimulation == SimulationType.parCapital) {
-      _capitalController.text = _formatNumber(data['capital'].toDouble());
-    }
-    if (data['prime'] != null && _currentSimulation == SimulationType.parPrime) {
-      _primeController.text = _formatNumber(data['prime'].toDouble());
-    }
-    
-    // Durée et unité
-    if (data['duree'] != null) {
-      _dureeController.text = data['duree'].toString();
-      int duree = int.tryParse(data['duree'].toString()) ?? 0;
-      _dureeEnMois = _selectedUnite == 'années' ? duree * 12 : duree;
-    }
-    if (data['dureeUnite'] != null) {
-      setState(() {
-        _selectedUnite = data['dureeUnite'];
-      });
-    }
-    
-    // Périodicité
-    if (data['periodicite'] != null) {
-      setState(() {
-        switch (data['periodicite']) {
-          case 'mensuelle': _selectedPeriode = Periode.mensuel; break;
-          case 'trimestrielle': _selectedPeriode = Periode.trimestriel; break;
-          case 'semestrielle': _selectedPeriode = Periode.semestriel; break;
-          case 'annuelle': _selectedPeriode = Periode.annuel; break;
-        }
-      });
-    }
-    
-    // Résultat
-    if (data['resultat'] != null) {
-      if (_currentSimulation == SimulationType.parCapital) {
-        _calculatedPrime = data['resultat'].toDouble();
-      } else {
-        _calculatedCapital = data['resultat'].toDouble();
+    });
+ 
+    _primeController.addListener(() {
+      _formatTextField(_primeController);
+      if (_currentSimulation == SimulationType.parPrime && _age > 0) {
+        _effectuerCalcul();
       }
-    }
-    
-    // Forcer le recalcul après un court délai
-    Future.delayed(Duration(milliseconds: 100), () {
-      if (_age > 0) {
+    });
+ 
+    _dureeController.addListener(() {
+      if (_dureeController.text.isNotEmpty && _age > 0) {
+        int? duree = int.tryParse(_dureeController.text);
+        if (duree != null) {
+          setState(() {
+            _dureeEnMois = _selectedUnite == 'années' ? duree * 12 : duree;
+          });
+          _effectuerCalcul();
+        }
+      }
+    });
+
+    // Déplacer ce code à la fin de initState()
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      // Forcer un recalcul après le premier rendu
+      if (_age > 0 && (_capitalController.text.isNotEmpty || _primeController.text.isNotEmpty)) {
         _effectuerCalcul();
       }
     });
   }
-}
+
+  void _prefillSimulationData() {
+    if (widget.simulationData != null) {
+      final data = widget.simulationData!;
+      
+      // Type de simulation
+      if (data['typeSimulation'] != null) {
+        setState(() {
+          _selectedSimulationType = data['typeSimulation'];
+          _currentSimulation = data['typeSimulation'] == 'Par Capital' 
+              ? SimulationType.parCapital 
+              : SimulationType.parPrime;
+        });
+      }
+      
+      // Capital ou prime
+      if (data['capital'] != null && _currentSimulation == SimulationType.parCapital) {
+        _capitalController.text = _formatNumber(data['capital'].toDouble());
+      }
+      if (data['prime'] != null && _currentSimulation == SimulationType.parPrime) {
+        _primeController.text = _formatNumber(data['prime'].toDouble());
+      }
+      
+      // Durée et unité
+      if (data['duree'] != null) {
+        _dureeController.text = data['duree'].toString();
+        int duree = int.tryParse(data['duree'].toString()) ?? 0;
+        _dureeEnMois = _selectedUnite == 'années' ? duree * 12 : duree;
+      }
+      if (data['dureeUnite'] != null) {
+        setState(() {
+          _selectedUnite = data['dureeUnite'];
+        });
+      }
+      
+      // Périodicité
+      if (data['periodicite'] != null) {
+        setState(() {
+          switch (data['periodicite']) {
+            case 'mensuelle': _selectedPeriode = Periode.mensuel; break;
+            case 'trimestrielle': _selectedPeriode = Periode.trimestriel; break;
+            case 'semestrielle': _selectedPeriode = Periode.semestriel; break;
+            case 'annuelle': _selectedPeriode = Periode.annuel; break;
+          }
+        });
+      }
+      
+      // Résultat
+      if (data['resultat'] != null) {
+        if (_currentSimulation == SimulationType.parCapital) {
+          _calculatedPrime = data['resultat'].toDouble();
+        } else {
+          _calculatedCapital = data['resultat'].toDouble();
+        }
+      }
+      
+      // Forcer le recalcul après un court délai
+      Future.delayed(const Duration(milliseconds: 100), () {
+        if (mounted && _age > 0) {
+          _effectuerCalcul();
+        }
+      });
+    }
+  }
 
   @override
   void dispose() {
@@ -282,55 +283,57 @@ void initState() {
 
   // Méthode pour charger les données utilisateur
   Future<void> _loadUserData() async {
-  try {
-    final token = await storage.read(key: 'token');
-    if (token == null) {
-      // Même sans token, on peut recalculer avec les données de simulation
-      if (_age > 0 && (_capitalController.text.isNotEmpty || _primeController.text.isNotEmpty)) {
-        _effectuerCalcul();
-      }
-      return;
-    }
-    
-    final response = await http.get(
-      Uri.parse('${AppConfig.baseUrl}/auth/profile'),
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer $token',
-      },
-    );
-    
-    if (response.statusCode == 200) {
-      final data = jsonDecode(response.body);
-      if (data['success'] == true) {
-        setState(() {
-          _userData = data['user'];
-          // Extraire la date de naissance et calculer l'âge
-          if (_userData['date_naissance'] != null) {
-            _dateNaissance = DateTime.parse(_userData['date_naissance']);
-            final maintenant = DateTime.now();
-            _age = maintenant.year - _dateNaissance!.year;
-            if (maintenant.month < _dateNaissance!.month ||
-                (maintenant.month == _dateNaissance!.month && maintenant.day < _dateNaissance!.day)) {
-              _age--;
-            }
-          }
-        });
-        
-        // Recalculer après le chargement des données utilisateur
+    try {
+      final token = await storage.read(key: 'token');
+      if (token == null) {
+        // Même sans token, on peut recalculer avec les données de simulation
         if (_age > 0 && (_capitalController.text.isNotEmpty || _primeController.text.isNotEmpty)) {
           _effectuerCalcul();
         }
+        return;
+      }
+      
+      final response = await http.get(
+        Uri.parse('${AppConfig.baseUrl}/auth/profile'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+      );
+      
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        if (data['success'] == true) {
+          if (mounted) {
+            setState(() {
+              _userData = data['user'];
+              // Extraire la date de naissance et calculer l'âge
+              if (_userData['date_naissance'] != null) {
+                _dateNaissance = DateTime.parse(_userData['date_naissance']);
+                final maintenant = DateTime.now();
+                _age = maintenant.year - _dateNaissance!.year;
+                if (maintenant.month < _dateNaissance!.month ||
+                    (maintenant.month == _dateNaissance!.month && maintenant.day < _dateNaissance!.day)) {
+                  _age--;
+                }
+              }
+            });
+            
+            // Recalculer après le chargement des données utilisateur
+            if (_age > 0 && (_capitalController.text.isNotEmpty || _primeController.text.isNotEmpty)) {
+              _effectuerCalcul();
+            }
+          }
+        }
+      }
+    } catch (e) {
+      debugPrint('Erreur chargement données utilisateur: $e');
+      // Recalculer même en cas d'erreur
+      if (_age > 0 && (_capitalController.text.isNotEmpty || _primeController.text.isNotEmpty)) {
+        _effectuerCalcul();
       }
     }
-  } catch (e) {
-    debugPrint('Erreur chargement données utilisateur: $e');
-    // Recalculer même en cas d'erreur
-    if (_age > 0 && (_capitalController.text.isNotEmpty || _primeController.text.isNotEmpty)) {
-      _effectuerCalcul();
-    }
   }
-}
 
   // Méthodes pour la simulation (identiques à simulation_serenite.dart)
   String _formatNumber(double number) {
@@ -386,91 +389,95 @@ void initState() {
   }
 
   double _getCoefficientPeriodicite() {
-  switch (_selectedPeriode) {
-    case Periode.mensuel: return 1.0 / 12;    
-    case Periode.trimestriel: return 1.0 / 4;  
-    case Periode.semestriel: return 1.0 / 2;   
-    case Periode.annuel: return 1.0;           
-  }
-}
-
- void _effectuerCalcul() async {
-  if (_age < 18 || _age > 69) {
-    return;
-  }
-  double primePour1000 = _getPrimePour1000();
-  if (primePour1000 == 0.0) {
-    return;
-  }
-  
-  setState(() {});
-  await Future.delayed(const Duration(milliseconds: 300));
-  
-  setState(() {
-    double coefficient = _getCoefficientPeriodicite();
-   
-    if (_currentSimulation == SimulationType.parCapital) {
-      // Calcul à partir du capital saisi
-      String capitalText = _capitalController.text.replaceAll(' ', '');
-      double capital = double.tryParse(capitalText) ?? 0;
-      if (capital <= 0) return;
-     
-      // Calcul de la prime annuelle
-      double primeAnnuelle = (capital / 1000) * primePour1000;
-     
-      // Ajustement selon la périodicité
-      if (_selectedPeriode == Periode.annuel) {
-        _calculatedPrime = primeAnnuelle;
-      } else {
-        // Pour les autres périodicités, on divise la prime annuelle
-        _calculatedPrime = primeAnnuelle * coefficient;
-      }
-      
-      // Le capital reste celui saisi par l'utilisateur
-      _calculatedCapital = capital;
-    } else {
-      // Calcul à partir de la prime saisie
-      String primeText = _primeController.text.replaceAll(' ', '');
-      double prime = double.tryParse(primeText) ?? 0;
-      if (prime <= 0) return;
-     
-      // Prime annuelle pour 1000 FCFA de capital
-      double primeAnnuellePour1000 = primePour1000;
-      
-      // Ajustement selon la périodicité
-      double primePeriodiquePour1000;
-      if (_selectedPeriode == Periode.annuel) {
-        primePeriodiquePour1000 = primeAnnuellePour1000;
-      } else {
-        primePeriodiquePour1000 = primeAnnuellePour1000 * coefficient;
-      }
-     
-      // Calcul du capital garanti
-      _calculatedCapital = (prime / primePeriodiquePour1000) * 1000;
-      
-      // La prime reste celle saisie par l'utilisateur
-      _calculatedPrime = prime;
+    switch (_selectedPeriode) {
+      case Periode.mensuel: return 1.0 / 12;    
+      case Periode.trimestriel: return 1.0 / 4;  
+      case Periode.semestriel: return 1.0 / 2;   
+      case Periode.annuel: return 1.0;           
     }
-  });
-}
+  }
+
+  void _effectuerCalcul() async {
+    if (_age < 18 || _age > 69) {
+      return;
+    }
+    double primePour1000 = _getPrimePour1000();
+    if (primePour1000 == 0.0) {
+      return;
+    }
+    
+    setState(() {});
+    await Future.delayed(const Duration(milliseconds: 300));
+    
+    if (mounted) {
+      setState(() {
+        double coefficient = _getCoefficientPeriodicite();
+       
+        if (_currentSimulation == SimulationType.parCapital) {
+          // Calcul à partir du capital saisi
+          String capitalText = _capitalController.text.replaceAll(' ', '');
+          double capital = double.tryParse(capitalText) ?? 0;
+          if (capital <= 0) return;
+         
+          // Calcul de la prime annuelle
+          double primeAnnuelle = (capital / 1000) * primePour1000;
+         
+          // Ajustement selon la périodicité
+          if (_selectedPeriode == Periode.annuel) {
+            _calculatedPrime = primeAnnuelle;
+          } else {
+            // Pour les autres périodicités, on divise la prime annuelle
+            _calculatedPrime = primeAnnuelle * coefficient;
+          }
+          
+          // Le capital reste celui saisi par l'utilisateur
+          _calculatedCapital = capital;
+        } else {
+          // Calcul à partir de la prime saisie
+          String primeText = _primeController.text.replaceAll(' ', '');
+          double prime = double.tryParse(primeText) ?? 0;
+          if (prime <= 0) return;
+         
+          // Prime annuelle pour 1000 FCFA de capital
+          double primeAnnuellePour1000 = primePour1000;
+          
+          // Ajustement selon la périodicité
+          double primePeriodiquePour1000;
+          if (_selectedPeriode == Periode.annuel) {
+            primePeriodiquePour1000 = primeAnnuellePour1000;
+          } else {
+            primePeriodiquePour1000 = primeAnnuellePour1000 * coefficient;
+          }
+         
+          // Calcul du capital garanti
+          _calculatedCapital = (prime / primePeriodiquePour1000) * 1000;
+          
+          // La prime reste celle saisie par l'utilisateur
+          _calculatedPrime = prime;
+        }
+      });
+    }
+  }
 
   void _selectDateEffet() async {
-  final DateTime? picked = await showDatePicker(
-    context: context,
-    initialDate: DateTime.now(),
-    firstDate: DateTime.now(),
-    lastDate: DateTime(2100),
-  );
-  if (picked != null) {
-    setState(() {
-      _dateEffetContrat = picked;
-      // Calculer la date d'échéance
-      final duree = int.tryParse(_dureeController.text) ?? 0;
-      final dureeMois = _selectedUnite == 'années' ? duree * 12 : duree;
-      _dateEcheanceContrat = picked.add(Duration(days: dureeMois * 30));
-    });
+    final DateTime? picked = await showDatePicker(
+      context: context,
+      initialDate: DateTime.now(),
+      firstDate: DateTime.now(),
+      lastDate: DateTime(2100),
+    );
+    if (picked != null) {
+      if (mounted) {
+        setState(() {
+          _dateEffetContrat = picked;
+          // Calculer la date d'échéance
+          final duree = int.tryParse(_dureeController.text) ?? 0;
+          final dureeMois = _selectedUnite == 'années' ? duree * 12 : duree;
+          _dateEcheanceContrat = picked.add(Duration(days: dureeMois * 30));
+        });
+      }
+    }
   }
-}
 
   void _onSimulationTypeChanged(String? newValue) {
     if (newValue != null) {
@@ -527,27 +534,33 @@ void initState() {
         allowedExtensions: ['pdf', 'jpg', 'jpeg', 'png'],
       );
       if (result != null) {
-        setState(() => _pieceIdentite = File(result.files.single.path!));
-        _showSuccessSnackBar('Document ajouté avec succès');
+        if (mounted) {
+          setState(() => _pieceIdentite = File(result.files.single.path!));
+          _showSuccessSnackBar('Document ajouté avec succès');
+        }
       }
     } catch (e) {
-      _showErrorSnackBar('Erreur lors de la sélection du fichier');
+      if (mounted) {
+        _showErrorSnackBar('Erreur lors de la sélection du fichier');
+      }
     }
   }
 
   void _showErrorSnackBar(String message) {
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Row(children: [Icon(Icons.error_outline, color: blanc), const SizedBox(width: 12), Text(message)]),
+        content: Row(children: [const Icon(Icons.error_outline, color: blanc), const SizedBox(width: 12), Text(message)]),
         backgroundColor: rougeCoris,
       ),
     );
   }
 
   void _showSuccessSnackBar(String message) {
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Row(children: [Icon(Icons.check_circle, color: blanc), const SizedBox(width: 12), Text(message)]),
+        content: Row(children: [const Icon(Icons.check_circle, color: blanc), const SizedBox(width: 12), Text(message)]),
         backgroundColor: vertSucces,
       ),
     );
@@ -650,13 +663,13 @@ void initState() {
                         children: [
                           Row(
                             children: [
-                              Icon(Icons.security, color: blanc, size: 28),
+                              const Icon(Icons.security, color: blanc, size: 28),
                               const SizedBox(width: 12),
-                              Text('CORIS SÉRÉNITÉ', style: TextStyle(color: blanc, fontSize: 22, fontWeight: FontWeight.w700)),
+                              const Text('CORIS SÉRÉNITÉ', style: TextStyle(color: blanc, fontSize: 22, fontWeight: FontWeight.w700)),
                             ],
                           ),
                           const SizedBox(height: 8),
-                          Text('Protection et épargne pour votre sérénité', style: TextStyle(color: Color.fromARGB(255, 255, 255, 255).withAlpha((0.9 * 255).toInt()), fontSize: 14)),
+                          Text('Protection et épargne pour votre sérénité', style: TextStyle(color: blanc.withValues(alpha: 0.9), fontSize: 14)),
                           const SizedBox(height: 16),
                         ],
                       ),
@@ -664,7 +677,7 @@ void initState() {
                   ),
                 ),
               ),
-              leading: IconButton(icon: Icon(Icons.arrow_back_ios, color: blanc), onPressed: () => Navigator.pop(context)),
+              leading: IconButton(icon: const Icon(Icons.arrow_back_ios, color: blanc), onPressed: () => Navigator.pop(context)),
             ),
             SliverToBoxAdapter(child: Container(margin: const EdgeInsets.all(20), child: _buildModernProgressIndicator())),
           ];
@@ -680,91 +693,91 @@ void initState() {
   }
  
   Widget _buildPhoneFieldWithIndicatif({
-  required TextEditingController controller,
-  required String label,
-  required String selectedIndicatif,
-  required ValueChanged<String?> onIndicatifChanged,
-}) {
-  return Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(label, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: bleuCoris)),
-      const SizedBox(height: 6),
-      Row(
-        children: [
-          // Dropdown pour l'indicatif
-          Container(
-            width: 100,
-            decoration: BoxDecoration(
-              color: fondCarte,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: grisLeger),
-            ),
-            child: DropdownButtonHideUnderline(
-              child: DropdownButton<String>(
-                value: selectedIndicatif,
-                isExpanded: true,
-                items: _indicatifs.map((String value) {
-                  return DropdownMenuItem<String>(
-                    value: value,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      child: Text(value, style: const TextStyle(fontSize: 14)),
-                    ),
-                  );
-                }).toList(),
-                onChanged: onIndicatifChanged,
+    required TextEditingController controller,
+    required String label,
+    required String selectedIndicatif,
+    required ValueChanged<String?> onIndicatifChanged,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: bleuCoris)),
+        const SizedBox(height: 6),
+        Row(
+          children: [
+            // Dropdown pour l'indicatif
+            Container(
+              width: 100,
+              decoration: BoxDecoration(
+                color: fondCarte,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: grisLeger),
               ),
-            ),
-          ),
-          const SizedBox(width: 10),
-          // Champ de téléphone
-          Expanded(
-            child: TextFormField(
-              controller: controller,
-              keyboardType: TextInputType.phone,
-              decoration: InputDecoration(
-                isDense: true,
-                contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-                hintText: '00 00 00 00',
-                hintStyle: const TextStyle(fontSize: 14),
-                prefixIcon: Icon(Icons.phone_outlined, size: 20, color: Color.fromARGB(255, 0, 43, 107).withAlpha((0.7 * 255).toInt())),
-                filled: true,
-                fillColor: fondCarte,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
-                  borderSide: BorderSide.none,
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
-                  borderSide: BorderSide(color: bleuCoris, width: 1.5),
+              child: DropdownButtonHideUnderline(
+                child: DropdownButton<String>(
+                  value: selectedIndicatif,
+                  isExpanded: true,
+                  items: _indicatifs.map((String value) {
+                    return DropdownMenuItem<String>(
+                      value: value,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        child: Text(value, style: const TextStyle(fontSize: 14)),
+                      ),
+                    );
+                  }).toList(),
+                  onChanged: onIndicatifChanged,
                 ),
               ),
-              validator: (value) {
-                if (value == null || value.trim().isEmpty) {
-                  return 'Ce champ est obligatoire';
-                }
-                if (!RegExp(r'^[0-9]{8,15}$').hasMatch(value.replaceAll(' ', ''))) {
-                  return 'Numéro de téléphone invalide';
-                }
-                return null;
-              },
             ),
-          ),
-        ],
-      ),
-    ],
-  );
-}
+            const SizedBox(width: 10),
+            // Champ de téléphone
+            Expanded(
+              child: TextFormField(
+                controller: controller,
+                keyboardType: TextInputType.phone,
+                decoration: InputDecoration(
+                  isDense: true,
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+                  hintText: '00 00 00 00',
+                  hintStyle: const TextStyle(fontSize: 14),
+                  prefixIcon: Icon(Icons.phone_outlined, size: 20, color: bleuCoris.withValues(alpha: 0.7)),
+                  filled: true,
+                  fillColor: fondCarte,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    borderSide: BorderSide.none,
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    borderSide: BorderSide(color: bleuCoris, width: 1.5),
+                  ),
+                ),
+                validator: (value) {
+                  if (value == null || value.trim().isEmpty) {
+                    return 'Ce champ est obligatoire';
+                  }
+                  if (!RegExp(r'^[0-9]{8,15}$').hasMatch(value.replaceAll(' ', ''))) {
+                    return 'Numéro de téléphone invalide';
+                  }
+                  return null;
+                },
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
 
   Widget _buildModernProgressIndicator() {
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(color: blanc, borderRadius: BorderRadius.circular(16), boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 20, offset: const Offset(0, 4))]),
+      decoration: BoxDecoration(color: blanc, borderRadius: BorderRadius.circular(16), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 20, offset: const Offset(0, 4))]),
       child: Row(children: [
         for (int i = 0; i < 3; i++) ...[
           Expanded(child: Column(children: [
-            Container(width: 36, height: 36, decoration: BoxDecoration(color: i <= _currentStep ? bleuCoris : grisLeger, shape: BoxShape.circle, boxShadow: i <= _currentStep ? [BoxShadow(color: Color.fromARGB(255, 0, 43, 107).withAlpha((0.3 * 255).toInt()), blurRadius: 8, offset: const Offset(0, 2))] : null), child: Icon(i == 0 ? Icons.monetization_on : i == 1 ? Icons.person_add : Icons.check_circle, color: i <= _currentStep ? blanc : grisTexte, size: 20)),
+            Container(width: 36, height: 36, decoration: BoxDecoration(color: i <= _currentStep ? bleuCoris : grisLeger, shape: BoxShape.circle, boxShadow: i <= _currentStep ? [BoxShadow(color: bleuCoris.withValues(alpha: 0.3), blurRadius: 8, offset: const Offset(0, 2))] : null), child: Icon(i == 0 ? Icons.monetization_on : i == 1 ? Icons.person_add : Icons.check_circle, color: i <= _currentStep ? blanc : grisTexte, size: 20)),
             const SizedBox(height: 6),
             Text(i == 0 ? 'Simulation' : i == 1 ? 'Informations' : 'Validation', style: TextStyle(fontSize: 11, fontWeight: i <= _currentStep ? FontWeight.w600 : FontWeight.w400, color: i <= _currentStep ? bleuCoris : grisTexte)),
           ])),
@@ -774,154 +787,158 @@ void initState() {
     );
   }
 
-Widget _buildStep1() {
-  return AnimatedBuilder(
-    animation: _fadeAnimation,
-    builder: (context, child) {
-      return Transform.translate(
-        offset: Offset(0, _slideAnimation.value),
-        child: Opacity(
-          opacity: _fadeAnimation.value,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: ListView(
-              children: [
-                // Carte de simulation
-                Container(
-                  width: double.infinity,
-                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.1), blurRadius: 12, offset: const Offset(0, 6))]),
-                  child: Padding(
-                    padding: const EdgeInsets.all(20),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(children: [
-                          Container(padding: const EdgeInsets.all(8), decoration: BoxDecoration(color: Color.fromARGB(255, 0, 43, 107).withAlpha((0.1 * 255).toInt()), borderRadius: BorderRadius.circular(10)), child: Icon(Icons.settings, color: bleuCoris, size: 22)),
-                          const SizedBox(width: 12),
-                          Text("Paramètres de simulation", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF002B6B))),
-                        ]),
-                        const SizedBox(height: 20),
-                       
-                        // Sélecteur de type de simulation
-                        _buildSimulationTypeDropdown(),
-                        const SizedBox(height: 16),
-                       
-                        // Champ pour le capital/prime
-                        _buildMontantField(),
-                        const SizedBox(height: 16),
-                       
-                        // Champ pour la durée
-                        _buildDureeField(),
-                        const SizedBox(height: 16),
-                       
-                        // Sélecteur de périodicité
-                        _buildPeriodiciteDropdown(),
-                        const SizedBox(height: 16),
-                       
-                        // Champ date d'effet
-                        _buildDateEffetField(),
-                       
-                        // Affichage du résultat
-                        const SizedBox(height: 16),
-                        _buildResultDisplay(),
-                      ],
+  Widget _buildStep1() {
+    return AnimatedBuilder(
+      animation: _fadeAnimation,
+      builder: (context, child) {
+        return Transform.translate(
+          offset: Offset(0, _slideAnimation.value),
+          child: Opacity(
+            opacity: _fadeAnimation.value,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: ListView(
+                children: [
+                  // Carte de simulation
+                  Container(
+                    width: double.infinity,
+                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.1), blurRadius: 12, offset: const Offset(0, 6))]),
+                    child: Padding(
+                      padding: const EdgeInsets.all(20),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(children: [
+                            Container(padding: const EdgeInsets.all(8), decoration: BoxDecoration(color: bleuCoris.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(10)), child: Icon(Icons.settings, color: bleuCoris, size: 22)),
+                            const SizedBox(width: 12),
+                            const Text("Paramètres de simulation", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF002B6B))),
+                          ]),
+                          const SizedBox(height: 20),
+                         
+                          // Sélecteur de type de simulation
+                          _buildSimulationTypeDropdown(),
+                          const SizedBox(height: 16),
+                         
+                          // Champ pour le capital/prime
+                          _buildMontantField(),
+                          const SizedBox(height: 16),
+                         
+                          // Champ pour la durée
+                          _buildDureeField(),
+                          const SizedBox(height: 16),
+                         
+                          // Sélecteur de périodicité
+                          _buildPeriodiciteDropdown(),
+                          const SizedBox(height: 16),
+                         
+                          // Champ date d'effet
+                          _buildDateEffetField(),
+                         
+                          // Affichage du résultat
+                          const SizedBox(height: 16),
+                          _buildResultDisplay(),
+                        ],
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
-        ),
-      );
-    },
-  );
-}
+        );
+      },
+    );
+  }
 
-Widget _buildDateEffetField() {
-  return Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text('Date d\'effet du contrat', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: bleuCoris)),
-      const SizedBox(height: 6),
-      GestureDetector(
-        onTap: _selectDateEffet,
-        child: AbsorbPointer(
-          child: TextFormField(
-            controller: TextEditingController(
-              text: _dateEffetContrat != null 
-                ? '${_dateEffetContrat!.day}/${_dateEffetContrat!.month}/${_dateEffetContrat!.year}' 
-                : ''
-            ),
-            decoration: InputDecoration(
-              isDense: true,
-              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-              hintText: 'Sélectionner une date',
-              hintStyle: const TextStyle(fontSize: 14),
-              prefixIcon: Icon(Icons.calendar_today, size: 20, color: Color.fromARGB(255, 0, 43, 107).withAlpha((0.7 * 255).toInt())),
-              filled: true,
-              fillColor: fondCarte,
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
-              focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: bleuCoris, width: 1.5)),
-            ),
-          ),
-        ),
-      ),
-    ],
-  );
-}
-
-Widget _buildResultDisplay() {
-  // Afficher même si les valeurs sont à 0 pendant le calcul
-  return Container(
-    padding: const EdgeInsets.all(16),
-    decoration: BoxDecoration(
-      color: vertSucces.withOpacity(0.1),
-      borderRadius: BorderRadius.circular(12),
-      border: Border.all(color: vertSucces.withOpacity(0.3)),
-    ),
-    child: Column(
+  Widget _buildDateEffetField() {
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Résultat de la simulation',
-          style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w600,
-            color: bleuCoris,
-          ),
-        ),
-        const SizedBox(height: 8),
-        
-        // Toujours afficher la prime périodique
-        Text(
-          'Prime ${_getPeriodeTextForDisplay().toLowerCase()} à verser: ${_formatMontant(_calculatedPrime)}',
-          style: TextStyle(
-            fontSize: 14,
-            color: grisTexte,
-          ),
-        ),
-        const SizedBox(height: 8),
-        
-        // Toujours afficher le capital garanti
-        Text(
-          'Capital garanti: ${_formatMontant(_calculatedCapital)}',
-          style: TextStyle(
-            fontSize: 14,
-            color: grisTexte,
+        Text('Date d\'effet du contrat', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: bleuCoris)),
+        const SizedBox(height: 6),
+        GestureDetector(
+          onTap: _selectDateEffet,
+          child: AbsorbPointer(
+            child: TextFormField(
+              controller: TextEditingController(
+                text: _dateEffetContrat != null 
+                  ? '${_dateEffetContrat!.day}/${_dateEffetContrat!.month}/${_dateEffetContrat!.year}' 
+                  : ''
+              ),
+              decoration: InputDecoration(
+                isDense: true,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+                hintText: 'Sélectionner une date',
+                hintStyle: const TextStyle(fontSize: 14),
+                prefixIcon: Icon(Icons.calendar_today, size: 20, color: bleuCoris.withValues(alpha: 0.7)),
+                filled: true,
+                fillColor: fondCarte,
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10),
+                  borderSide: BorderSide(color: bleuCoris, width: 1.5),
+                ),
+              ),
+            ),
           ),
         ),
       ],
-    ),
-  );
-}
+    );
+  }
+
+  Widget _buildResultDisplay() {
+    // Afficher même si les valeurs sont à 0 pendant le calcul
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: vertSucces.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: vertSucces.withValues(alpha: 0.3)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Résultat de la simulation',
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+              color: bleuCoris,
+            ),
+          ),
+          const SizedBox(height: 8),
+          
+          // Toujours afficher la prime périodique
+          Text(
+            'Prime ${_getPeriodeTextForDisplay().toLowerCase()} à verser: ${_formatMontant(_calculatedPrime)}',
+            style: TextStyle(
+              fontSize: 14,
+              color: grisTexte,
+            ),
+          ),
+          const SizedBox(height: 8),
+          
+          // Toujours afficher le capital garanti
+          Text(
+            'Capital garanti: ${_formatMontant(_calculatedCapital)}',
+            style: TextStyle(
+              fontSize: 14,
+              color: grisTexte,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildSimulationTypeDropdown() {
     return Container(
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.1), blurRadius: 10, offset: const Offset(0, 5))]),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.1), blurRadius: 10, offset: const Offset(0, 5))]),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16.0),
         child: DropdownButtonFormField<String>(
           value: _selectedSimulationType,
-          decoration: InputDecoration(border: InputBorder.none, prefixIcon: Icon(Icons.calculate, color: Color(0xFF002B6B)), labelText: 'Type de simulation'),
+          decoration: const InputDecoration(border: InputBorder.none, prefixIcon: Icon(Icons.calculate, color: Color(0xFF002B6B)), labelText: 'Type de simulation'),
           items: const [DropdownMenuItem(value: 'Par Capital', child: Text('Par Capital')), DropdownMenuItem(value: 'Par Prime', child: Text('Par Prime'))],
           onChanged: _onSimulationTypeChanged,
         ),
@@ -940,7 +957,7 @@ Widget _buildResultDisplay() {
           keyboardType: TextInputType.number,
           decoration: InputDecoration(
             isDense: true, contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14), hintText: 'Ex: 1 000 000', hintStyle: const TextStyle(fontSize: 14),
-            prefixIcon: Icon(Icons.monetization_on, size: 20, color: Color.fromARGB(255, 0, 43, 107).withAlpha((0.7 * 255).toInt())), suffixText: 'FCFA', filled: true, fillColor: fondCarte,
+            prefixIcon: Icon(Icons.monetization_on, size: 20, color: bleuCoris.withValues(alpha: 0.7)), suffixText: 'FCFA', filled: true, fillColor: fondCarte,
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
             focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: bleuCoris, width: 1.5)),
           ),
@@ -962,7 +979,7 @@ Widget _buildResultDisplay() {
               keyboardType: TextInputType.number,
               decoration: InputDecoration(
                 isDense: true, contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14), hintText: 'Saisir la durée', hintStyle: const TextStyle(fontSize: 14),
-                prefixIcon: Icon(Icons.calendar_month, size: 20, color: Color.fromARGB(255, 0, 43, 107).withAlpha((0.7 * 255).toInt())), filled: true, fillColor: fondCarte,
+                prefixIcon: Icon(Icons.calendar_month, size: 20, color: bleuCoris.withValues(alpha: 0.7)), filled: true, fillColor: fondCarte,
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
                 focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: bleuCoris, width: 1.5)),
               ),
@@ -986,7 +1003,7 @@ Widget _buildResultDisplay() {
 
   Widget _buildPeriodiciteDropdown() {
     return Container(
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.1), blurRadius: 10, offset: const Offset(0, 5))]),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.1), blurRadius: 10, offset: const Offset(0, 5))]),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16.0),
         child: DropdownButtonFormField<Periode>(
@@ -1005,105 +1022,105 @@ Widget _buildResultDisplay() {
   }
 
   Widget _buildStep2() {
-  return AnimatedBuilder(
-    animation: _fadeAnimation,
-    builder: (context, child) {
-      return Transform.translate(
-        offset: Offset(0, _slideAnimation.value),
-        child: Opacity(
-          opacity: _fadeAnimation.value,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            child: Form(
-              key: _formKey,
-              child: ListView(
-                children: [
-                  _buildFormSection(
-                    'Bénéficiaire en cas de décès',
-                    Icons.family_restroom,
-                    [
-                      _buildModernTextField(
-                        controller: _beneficiaireNomController,
-                        label: 'Nom complet du bénéficiaire',
-                        icon: Icons.person_outline,
-                      ),
-                      const SizedBox(height: 16),
-                      // Champ avec indicatif
-                      _buildPhoneFieldWithIndicatif(
-                        controller: _beneficiaireContactController,
-                        label: 'Contact du bénéficiaire',
-                        selectedIndicatif: _selectedBeneficiaireIndicatif,
-                        onIndicatifChanged: (value) {
-                          setState(() {
-                            _selectedBeneficiaireIndicatif = value!;
-                          });
-                        },
-                      ),
-                      const SizedBox(height: 16),
-                      _buildDropdownField(
-                        value: _selectedLienParente,
-                        label: 'Lien de parenté',
-                        icon: Icons.link,
-                        items: _lienParenteOptions,
-                        onChanged: (value) {
-                          setState(() {
-                            _selectedLienParente = value!;
-                          });
-                        },
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 20),
-                  _buildFormSection(
-                    'Contact d\'urgence',
-                    Icons.contact_phone,
-                    [
-                      _buildModernTextField(
-                        controller: _personneContactNomController,
-                        label: 'Nom complet',
-                        icon: Icons.person_outline,
-                      ),
-                      const SizedBox(height: 16),
-                      // Champ avec indicatif
-                      _buildPhoneFieldWithIndicatif(
-                        controller: _personneContactTelController,
-                        label: 'Contact téléphonique',
-                        selectedIndicatif: _selectedContactIndicatif,
-                        onIndicatifChanged: (value) {
-                          setState(() {
-                            _selectedContactIndicatif = value!;
-                          });
-                        },
-                      ),
-                      const SizedBox(height: 16),
-                      _buildDropdownField(
-                        value: _selectedLienParenteUrgence,
-                        label: 'Lien de parenté',
-                        icon: Icons.link,
-                        items: _lienParenteOptions,
-                        onChanged: (value) {
-                          setState(() {
-                            _selectedLienParenteUrgence = value!;
-                          });
-                        },
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 20),
-                  _buildDocumentUploadSection(),
-                ],
+    return AnimatedBuilder(
+      animation: _fadeAnimation,
+      builder: (context, child) {
+        return Transform.translate(
+          offset: Offset(0, _slideAnimation.value),
+          child: Opacity(
+            opacity: _fadeAnimation.value,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              child: Form(
+                key: _formKey,
+                child: ListView(
+                  children: [
+                    _buildFormSection(
+                      'Bénéficiaire en cas de décès',
+                      Icons.family_restroom,
+                      [
+                        _buildModernTextField(
+                          controller: _beneficiaireNomController,
+                          label: 'Nom complet du bénéficiaire',
+                          icon: Icons.person_outline,
+                        ),
+                        const SizedBox(height: 16),
+                        // Champ avec indicatif
+                        _buildPhoneFieldWithIndicatif(
+                          controller: _beneficiaireContactController,
+                          label: 'Contact du bénéficiaire',
+                          selectedIndicatif: _selectedBeneficiaireIndicatif,
+                          onIndicatifChanged: (value) {
+                            setState(() {
+                              _selectedBeneficiaireIndicatif = value!;
+                            });
+                          },
+                        ),
+                        const SizedBox(height: 16),
+                        _buildDropdownField(
+                          value: _selectedLienParente,
+                          label: 'Lien de parenté',
+                          icon: Icons.link,
+                          items: _lienParenteOptions,
+                          onChanged: (value) {
+                            setState(() {
+                              _selectedLienParente = value!;
+                            });
+                          },
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 20),
+                    _buildFormSection(
+                      'Contact d\'urgence',
+                      Icons.contact_phone,
+                      [
+                        _buildModernTextField(
+                          controller: _personneContactNomController,
+                          label: 'Nom complet',
+                          icon: Icons.person_outline,
+                        ),
+                        const SizedBox(height: 16),
+                        // Champ avec indicatif
+                        _buildPhoneFieldWithIndicatif(
+                          controller: _personneContactTelController,
+                          label: 'Contact téléphonique',
+                          selectedIndicatif: _selectedContactIndicatif,
+                          onIndicatifChanged: (value) {
+                            setState(() {
+                              _selectedContactIndicatif = value!;
+                            });
+                          },
+                        ),
+                        const SizedBox(height: 16),
+                        _buildDropdownField(
+                          value: _selectedLienParenteUrgence,
+                          label: 'Lien de parenté',
+                          icon: Icons.link,
+                          items: _lienParenteOptions,
+                          onChanged: (value) {
+                            setState(() {
+                              _selectedLienParenteUrgence = value!;
+                            });
+                          },
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 20),
+                    _buildDocumentUploadSection(),
+                  ],
+                ),
               ),
             ),
           ),
-        ),
-      );
-    },
-  );
-}
+        );
+      },
+    );
+  }
 
   Widget _buildFormSection(String title, IconData icon, List<Widget> children) {
     return Container(
-      padding: const EdgeInsets.all(20), decoration: BoxDecoration(color: blanc, borderRadius: BorderRadius.circular(16), boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10, offset: const Offset(0, 2))]),
+      padding: const EdgeInsets.all(20), decoration: BoxDecoration(color: blanc, borderRadius: BorderRadius.circular(16), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 10, offset: const Offset(0, 2))]),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [Icon(icon, color: bleuCoris, size: 20), const SizedBox(width: 12), Text(title, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: bleuCoris))]),
         const SizedBox(height: 16), ...children,
@@ -1115,7 +1132,7 @@ Widget _buildResultDisplay() {
     return TextFormField(
       controller: controller, keyboardType: keyboardType,
       decoration: InputDecoration(
-        labelText: label, prefixIcon: Container(margin: const EdgeInsets.all(8), padding: const EdgeInsets.all(8), decoration: BoxDecoration(color: Color.fromARGB(255, 0, 43, 107).withAlpha((0.1 * 255).toInt()), borderRadius: BorderRadius.circular(8)), child: Icon(icon, color: bleuCoris, size: 20)),
+        labelText: label, prefixIcon: Container(margin: const EdgeInsets.all(8), padding: const EdgeInsets.all(8), decoration: BoxDecoration(color: bleuCoris.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(8)), child: Icon(icon, color: bleuCoris, size: 20)),
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: grisLeger)), enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: grisLeger)),
         focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: bleuCoris, width: 2)), filled: true, fillColor: fondCarte, contentPadding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
       ),
@@ -1127,7 +1144,7 @@ Widget _buildResultDisplay() {
     return DropdownButtonFormField<String>(
       value: value, onChanged: onChanged,
       decoration: InputDecoration(
-        labelText: label, prefixIcon: Container(margin: const EdgeInsets.all(8), padding: const EdgeInsets.all(8), decoration: BoxDecoration(color: Color.fromARGB(255, 0, 43, 107).withAlpha((0.1 * 255).toInt()), borderRadius: BorderRadius.circular(8)), child: Icon(icon, color: bleuCoris, size: 20)),
+        labelText: label, prefixIcon: Container(margin: const EdgeInsets.all(8), padding: const EdgeInsets.all(8), decoration: BoxDecoration(color: bleuCoris.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(8)), child: Icon(icon, color: bleuCoris, size: 20)),
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: grisLeger)), enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: grisLeger)),
         focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: bleuCoris, width: 2)), filled: true, fillColor: fondCarte, contentPadding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
       ),
@@ -1138,7 +1155,7 @@ Widget _buildResultDisplay() {
 
   Widget _buildDocumentUploadSection() {
     return Container(
-      padding: const EdgeInsets.all(20), decoration: BoxDecoration(color: blanc, borderRadius: BorderRadius.circular(16), boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10, offset: const Offset(0, 2))]),
+      padding: const EdgeInsets.all(20), decoration: BoxDecoration(color: blanc, borderRadius: BorderRadius.circular(16), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 10, offset: const Offset(0, 2))]),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [Icon(Icons.document_scanner, color: bleuCoris, size: 20), const SizedBox(width: 12), Text('Pièce d\'identité', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: bleuCoris))]),
         const SizedBox(height: 16),
@@ -1147,8 +1164,8 @@ Widget _buildResultDisplay() {
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 300), width: double.infinity, padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              color: _pieceIdentite != null ? Color.fromARGB(255, 16, 185, 129).withAlpha((0.1 * 255).toInt()) : Color.fromARGB(255, 0, 43, 107).withAlpha((0.05 * 255).toInt()), borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: _pieceIdentite != null ? vertSucces : Color.fromARGB(255, 0, 43, 107).withAlpha((0.3 * 255).toInt()), width: 2),
+              color: _pieceIdentite != null ? vertSucces.withValues(alpha: 0.1) : bleuCoris.withValues(alpha: 0.05), borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: _pieceIdentite != null ? vertSucces : bleuCoris.withValues(alpha: 0.3), width: 2),
             ),
             child: Column(children: [
               AnimatedSwitcher(duration: const Duration(milliseconds: 300), child: Icon(_pieceIdentite != null ? Icons.check_circle_outlined : Icons.cloud_upload_outlined, size: 40, color: _pieceIdentite != null ? vertSucces : bleuCoris, key: ValueKey(_pieceIdentite != null))),
@@ -1189,55 +1206,55 @@ Widget _buildResultDisplay() {
     );
   }
 
-Widget _buildRecapContent(Map<String, dynamic> userData) {
-  final duree = _dureeController.text.isNotEmpty ? int.tryParse(_dureeController.text) ?? 0 : 0;
+  Widget _buildRecapContent(Map<String, dynamic> userData) {
+    final duree = _dureeController.text.isNotEmpty ? int.tryParse(_dureeController.text) ?? 0 : 0;
  
-  return ListView(children: [
-    _buildRecapSection('Informations Personnelles', Icons.person, bleuCoris, [
-      _buildCombinedRecapRow('Civilité', userData['civilite'] ?? 'Non renseigné', 'Nom', userData['nom'] ?? 'Non renseigné'),
-      _buildCombinedRecapRow('Prénom', userData['prenom'] ?? 'Non renseigné', 'Email', userData['email'] ?? 'Non renseigné'),
-      _buildCombinedRecapRow('Téléphone', userData['telephone'] ?? 'Non renseigné', 'Date de naissance', userData['date_naissance'] != null ? _formatDate(userData['date_naissance']) : 'Non renseigné'),
-      _buildCombinedRecapRow('Lieu de naissance', userData['lieu_naissance'] ?? 'Non renseigné', 'Adresse', userData['adresse'] ?? 'Non renseigné'),
-    ]),
-    const SizedBox(height: 20),
-    _buildRecapSection('Produit Souscrit', Icons.security, vertSucces, [
-      // Produit et Prime
-      _buildCombinedRecapRow('Produit', 'CORIS SÉRÉNITÉ', 'Prime ${_getPeriodeTextForDisplay()}', _formatMontant(_calculatedPrime)),
-     
-      // Capital au terme et Durée du contrat
-      _buildCombinedRecapRow('Capital au terme', '${_formatNumber(_calculatedCapital)} FCFA', 'Durée du contrat', '$duree ${_selectedUnite == 'années' ? 'ans' : 'mois'}'),
-     
-      // Date d'effet et Date d'échéance
-      _buildCombinedRecapRow('Date d\'effet', _dateEffetContrat != null ? '${_dateEffetContrat!.day}/${_dateEffetContrat!.month}/${_dateEffetContrat!.year}' : 'Non définie', 
-                            'Date d\'échéance', _dateEcheanceContrat != null ? '${_dateEcheanceContrat!.day}/${_dateEcheanceContrat!.month}/${_dateEcheanceContrat!.year}' : 'Non définie'),
-    ]),
-    const SizedBox(height: 20),
-    _buildRecapSection('Bénéficiaire et Contact d\'urgence', Icons.contacts, orangeWarning, [
-      _buildSubsectionTitle('Bénéficiaire'),
-      _buildRecapRow('Nom complet', _beneficiaireNomController.text.isEmpty ? 'Non renseigné' : _beneficiaireNomController.text),
-_buildRecapRow('Contact', '$_selectedBeneficiaireIndicatif ${_beneficiaireContactController.text.isEmpty ? 'Non renseigné' : _beneficiaireContactController.text}'), _buildRecapRow('Lien de parenté', _selectedLienParente),
-      const SizedBox(height: 12),
-      _buildSubsectionTitle('Contact d\'urgence'),
-      _buildRecapRow('Nom complet', _personneContactNomController.text.isEmpty ? 'Non renseigné' : _personneContactNomController.text),
-_buildRecapRow('Contact', '$_selectedContactIndicatif ${_personneContactTelController.text.isEmpty ? 'Non renseigné' : _personneContactTelController.text}'), _buildRecapRow('Lien de parenté', _selectedLienParenteUrgence),
-    ]),
-    const SizedBox(height: 20),
-    _buildRecapSection('Documents', Icons.description, bleuSecondaire, [
-      _buildRecapRow('Pièce d\'identité', _pieceIdentite?.path.split('/').last ?? 'Non téléchargée'),
-    ]),
-    const SizedBox(height: 20),
-    Container(
-      padding: const EdgeInsets.all(16), decoration: BoxDecoration(color: Color.fromARGB(255, 245, 158, 11).withAlpha((0.1 * 255).toInt()), borderRadius: BorderRadius.circular(12), border: Border.all(color: Color.fromARGB(255, 245, 158, 11).withAlpha((0.3 * 255).toInt()))),
-      child: Column(children: [
-        Icon(Icons.info_outline, color: orangeWarning, size: 28), const SizedBox(height: 10),
-        Text('Vérification Importante', style: TextStyle(fontWeight: FontWeight.w700, color: orangeWarning, fontSize: 14), textAlign: TextAlign.center),
-        const SizedBox(height: 8),
-        Text('Vérifiez attentivement toutes les informations ci-dessus. Une fois la souscription validée, certaines modifications ne seront plus possibles.', textAlign: TextAlign.center, style: TextStyle(color: grisTexte, fontSize: 12, height: 1.4)),
+    return ListView(children: [
+      _buildRecapSection('Informations Personnelles', Icons.person, bleuCoris, [
+        _buildCombinedRecapRow('Civilité', userData['civilite'] ?? 'Non renseigné', 'Nom', userData['nom'] ?? 'Non renseigné'),
+        _buildCombinedRecapRow('Prénom', userData['prenom'] ?? 'Non renseigné', 'Email', userData['email'] ?? 'Non renseigné'),
+        _buildCombinedRecapRow('Téléphone', userData['telephone'] ?? 'Non renseigné', 'Date de naissance', userData['date_naissance'] != null ? _formatDate(userData['date_naissance']) : 'Non renseigné'),
+        _buildCombinedRecapRow('Lieu de naissance', userData['lieu_naissance'] ?? 'Non renseigné', 'Adresse', userData['adresse'] ?? 'Non renseigné'),
       ]),
-    ),
-    const SizedBox(height: 20),
-  ]);
-}
+      const SizedBox(height: 20),
+      _buildRecapSection('Produit Souscrit', Icons.security, vertSucces, [
+        // Produit et Prime
+        _buildCombinedRecapRow('Produit', 'CORIS SÉRÉNITÉ', 'Prime ${_getPeriodeTextForDisplay()}', _formatMontant(_calculatedPrime)),
+       
+        // Capital au terme et Durée du contrat
+        _buildCombinedRecapRow('Capital au terme', '${_formatNumber(_calculatedCapital)} FCFA', 'Durée du contrat', '$duree ${_selectedUnite == 'années' ? 'ans' : 'mois'}'),
+       
+        // Date d'effet et Date d'échéance
+        _buildCombinedRecapRow('Date d\'effet', _dateEffetContrat != null ? '${_dateEffetContrat!.day}/${_dateEffetContrat!.month}/${_dateEffetContrat!.year}' : 'Non définie', 
+                              'Date d\'échéance', _dateEcheanceContrat != null ? '${_dateEcheanceContrat!.day}/${_dateEcheanceContrat!.month}/${_dateEcheanceContrat!.year}' : 'Non définie'),
+      ]),
+      const SizedBox(height: 20),
+      _buildRecapSection('Bénéficiaire et Contact d\'urgence', Icons.contacts, orangeWarning, [
+        _buildSubsectionTitle('Bénéficiaire'),
+        _buildRecapRow('Nom complet', _beneficiaireNomController.text.isEmpty ? 'Non renseigné' : _beneficiaireNomController.text),
+        _buildRecapRow('Contact', '$_selectedBeneficiaireIndicatif ${_beneficiaireContactController.text.isEmpty ? 'Non renseigné' : _beneficiaireContactController.text}'), _buildRecapRow('Lien de parenté', _selectedLienParente),
+        const SizedBox(height: 12),
+        _buildSubsectionTitle('Contact d\'urgence'),
+        _buildRecapRow('Nom complet', _personneContactNomController.text.isEmpty ? 'Non renseigné' : _personneContactNomController.text),
+        _buildRecapRow('Contact', '$_selectedContactIndicatif ${_personneContactTelController.text.isEmpty ? 'Non renseigné' : _personneContactTelController.text}'), _buildRecapRow('Lien de parenté', _selectedLienParenteUrgence),
+      ]),
+      const SizedBox(height: 20),
+      _buildRecapSection('Documents', Icons.description, bleuSecondaire, [
+        _buildRecapRow('Pièce d\'identité', _pieceIdentite?.path.split('/').last ?? 'Non téléchargée'),
+      ]),
+      const SizedBox(height: 20),
+      Container(
+        padding: const EdgeInsets.all(16), decoration: BoxDecoration(color: orangeWarning.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(12), border: Border.all(color: orangeWarning.withValues(alpha: 0.3))),
+        child: Column(children: [
+          Icon(Icons.info_outline, color: orangeWarning, size: 28), const SizedBox(height: 10),
+          Text('Vérification Importante', style: TextStyle(fontWeight: FontWeight.w700, color: orangeWarning, fontSize: 14), textAlign: TextAlign.center),
+          const SizedBox(height: 8),
+          Text('Vérifiez attentivement toutes les informations ci-dessus. Une fois la souscription validée, certaines modifications ne seront plus possibles.', textAlign: TextAlign.center, style: TextStyle(color: grisTexte, fontSize: 12, height: 1.4)),
+        ]),
+      ),
+      const SizedBox(height: 20),
+    ]);
+  }
 
   String _formatDate(String dateString) {
     try {
@@ -1260,10 +1277,10 @@ _buildRecapRow('Contact', '$_selectedContactIndicatif ${_personneContactTelContr
 
   Widget _buildRecapSection(String title, IconData icon, Color color, List<Widget> children) {
     return Container(
-      padding: const EdgeInsets.all(16), decoration: BoxDecoration(color: blanc, borderRadius: BorderRadius.circular(12), boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10, offset: const Offset(0, 2))]),
+      padding: const EdgeInsets.all(16), decoration: BoxDecoration(color: blanc, borderRadius: BorderRadius.circular(12), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 10, offset: const Offset(0, 2))]),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          Container(padding: const EdgeInsets.all(6), decoration: BoxDecoration(color: Color.fromARGB(255, color.red, color.green, color.blue).withAlpha((0.1 * 255).toInt()), borderRadius: BorderRadius.circular(6)), child: Icon(icon, color: color, size: 18)),
+          Container(padding: const EdgeInsets.all(6), decoration: BoxDecoration(color: color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(6)), child: Icon(icon, color: color, size: 18)),
           const SizedBox(width: 10), Text(title, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: color)),
         ]), const SizedBox(height: 12), ...children,
       ]),
@@ -1293,7 +1310,7 @@ _buildRecapRow('Contact', '$_selectedContactIndicatif ${_personneContactTelContr
 
   Widget _buildNavigationButtons() {
     return Container(
-      padding: const EdgeInsets.all(20), decoration: BoxDecoration(color: blanc, boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 20, offset: const Offset(0, -4))]),
+      padding: const EdgeInsets.all(20), decoration: BoxDecoration(color: blanc, boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 20, offset: const Offset(0, -4))]),
       child: SafeArea(
         child: Row(children: [
           if (_currentStep > 0) Expanded(
@@ -1310,7 +1327,7 @@ _buildRecapRow('Contact', '$_selectedContactIndicatif ${_personneContactTelContr
           Expanded(
             child: ElevatedButton(
               onPressed: _currentStep == 2 ? _showPaymentOptions : _nextStep,
-              style: ElevatedButton.styleFrom(backgroundColor: bleuCoris, padding: const EdgeInsets.symmetric(vertical: 16), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)), elevation: 0, shadowColor: Color.fromARGB(255, 0, 43, 107).withAlpha((0.3 * 255).toInt())),
+              style: ElevatedButton.styleFrom(backgroundColor: bleuCoris, padding: const EdgeInsets.symmetric(vertical: 16), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)), elevation: 0, shadowColor: bleuCoris.withValues(alpha: 0.3)),
               child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                 Text(_currentStep == 2 ? 'Finaliser' : 'Suivant', style: TextStyle(color: blanc, fontWeight: FontWeight.w700, fontSize: 16)),
                 const SizedBox(width: 8), Icon(_currentStep == 2 ? Icons.check : Icons.arrow_forward, color: blanc, size: 20),
@@ -1323,130 +1340,198 @@ _buildRecapRow('Contact', '$_selectedContactIndicatif ${_personneContactTelContr
   }
 
   void _showPaymentOptions() {
-    showModalBottomSheet(context: context, isScrollControlled: true, backgroundColor: Colors.transparent, builder: (context) => _PaymentBottomSheet(onPayNow: _processPayment, onPayLater: _saveAsProposition));
-  }
-
-  Future<void> _saveSubscriptionData() async {
-  try {
-    final subscriptionService = SubscriptionService();
-    
-    final subscriptionData = {
-      'product_type': 'coris_serenite',
-      'capital': _calculatedCapital,
-      'prime': _calculatedPrime,
-      'duree': int.parse(_dureeController.text),
-      'duree_type': _selectedUnite,
-      'periodicite': _getPeriodeTextForDisplay().toLowerCase(),
-      'beneficiaire': {
-        'nom': _beneficiaireNomController.text.trim(),
-        'contact': '$_selectedBeneficiaireIndicatif ${_beneficiaireContactController.text.trim()}',
-        'lien_parente': _selectedLienParente,
-      },
-      'contact_urgence': {
-        'nom': _personneContactNomController.text.trim(),
-        'contact': '$_selectedContactIndicatif ${_personneContactTelController.text.trim()}',
-        'lien_parente': _selectedLienParenteUrgence,
-      },
-      'date_effet': _dateEffetContrat?.toIso8601String(),
-      'date_echeance': _dateEcheanceContrat?.toIso8601String(),
-      'piece_identite': _pieceIdentite?.path.split('/').last ?? '',
-      'status': 'proposition',
-    };
-
-    final response = await subscriptionService.createSubscription(subscriptionData);
-    final responseData = jsonDecode(response.body);
-    
-    if (response.statusCode != 201 || !responseData['success']) {
-      throw Exception(responseData['message'] ?? 'Erreur lors de la sauvegarde');
+    if (mounted) {
+      showModalBottomSheet(context: context, isScrollControlled: true, backgroundColor: Colors.transparent, builder: (context) => PaymentBottomSheet(onPayNow: _processPayment, onPayLater: _saveAsProposition));
     }
-    
-    
-  } catch (e) {
-    rethrow;
   }
-}
+
+  Future<int> _saveSubscriptionData() async {
+    try {
+      final subscriptionService = SubscriptionService();
+      
+      final subscriptionData = {
+        'product_type': 'coris_serenite',
+        'capital': _calculatedCapital,
+        'prime': _calculatedPrime,
+        'duree': int.parse(_dureeController.text),
+        'duree_type': _selectedUnite,
+        'periodicite': _getPeriodeTextForDisplay().toLowerCase(),
+        'beneficiaire': {
+          'nom': _beneficiaireNomController.text.trim(),
+          'contact': '$_selectedBeneficiaireIndicatif ${_beneficiaireContactController.text.trim()}',
+          'lien_parente': _selectedLienParente,
+        },
+        'contact_urgence': {
+          'nom': _personneContactNomController.text.trim(),
+          'contact': '$_selectedContactIndicatif ${_personneContactTelController.text.trim()}',
+          'lien_parente': _selectedLienParenteUrgence,
+        },
+        'date_effet': _dateEffetContrat?.toIso8601String(),
+        'date_echeance': _dateEcheanceContrat?.toIso8601String(),
+        'piece_identite': _pieceIdentite?.path.split('/').last ?? '',
+        // NE PAS inclure 'status' ici - il sera 'proposition' par défaut dans la base
+      };
+
+      final response = await subscriptionService.createSubscription(subscriptionData);
+      final responseData = jsonDecode(response.body);
+      
+      if (response.statusCode != 201 || !responseData['success']) {
+        throw Exception(responseData['message'] ?? 'Erreur lors de la sauvegarde');
+      }
+      
+      // RETOURNER l'ID de la souscription créée
+      return responseData['data']['id'];
+      
+    } catch (e) {
+      debugPrint('Erreur sauvegarde souscription: $e');
+      rethrow;
+    }
+  }
+
+  Future<void> _updatePaymentStatus(int subscriptionId, bool paymentSuccess, {String? paymentMethod}) async {
+    try {
+      final subscriptionService = SubscriptionService();
+      final response = await subscriptionService.updatePaymentStatus(
+        subscriptionId, 
+        paymentSuccess,
+        paymentMethod: paymentMethod,
+      );
+      
+      final responseData = jsonDecode(response.body);
+      
+      if (response.statusCode != 200 || !responseData['success']) {
+        throw Exception(responseData['message'] ?? 'Erreur lors de la mise à jour du statut');
+      }
+      
+      debugPrint('Statut mis à jour: ${paymentSuccess ? 'contrat' : 'proposition'}');
+      
+    } catch (e) {
+      debugPrint('Erreur mise à jour statut: $e');
+      rethrow;
+    }
+  }
+
+  Future<bool> _simulatePayment(String paymentMethod) async {
+    // Simulation d'un délai de paiement
+    await Future.delayed(const Duration(seconds: 2));
+    
+    // Pour la démo, retournez true pour succès, false pour échec
+    return true; // Changez en false pour tester l'échec
+  }
 
   void _processPayment(String paymentMethod) async {
-    showDialog(context: context, barrierDismissible: false, builder: (context) => _LoadingDialog(paymentMethod: paymentMethod));
+    if (!mounted) return;
+    showDialog(
+      context: context, 
+      barrierDismissible: false, 
+      builder: (context) => LoadingDialog(paymentMethod: paymentMethod)
+    );
    
     try {
-      await _saveSubscriptionData();
-      await Future.delayed(const Duration(seconds: 3));
-      Navigator.pop(context);
-      _showSuccessDialog(true);
+      // ÉTAPE 1: Sauvegarder la souscription (statut: 'proposition' par défaut)
+      final subscriptionId = await _saveSubscriptionData();
+      
+      // ÉTAPE 2: Simuler le paiement
+      final paymentSuccess = await _simulatePayment(paymentMethod);
+      
+      // ÉTAPE 3: Mettre à jour le statut selon le résultat du paiement
+      await _updatePaymentStatus(subscriptionId, paymentSuccess, paymentMethod: paymentMethod);
+      
+      if (mounted) {
+        Navigator.pop(context); // Fermer le loading
+        
+        if (paymentSuccess) {
+          _showSuccessDialog(true); // Contrat activé
+        } else {
+          _showErrorSnackBar('Paiement échoué. Votre proposition a été sauvegardée.');
+        }
+      }
+      
     } catch (e) {
-      Navigator.pop(context);
-      _showErrorSnackBar('Erreur lors de la sauvegarde: $e');
+      if (mounted) {
+        Navigator.pop(context);
+        _showErrorSnackBar('Erreur lors du traitement: $e');
+      }
     }
   }
 
   void _saveAsProposition() async {
     try {
+      // Sauvegarde avec statut 'proposition' par défaut
       await _saveSubscriptionData();
-      _showSuccessDialog(false);
+      if (mounted) {
+        _showSuccessDialog(false);
+      }
     } catch (e) {
-      _showErrorSnackBar('Erreur lors de la sauvegarde: $e');
+      if (mounted) {
+        _showErrorSnackBar('Erreur lors de la sauvegarde: $e');
+      }
     }
   }
 
   void _showSuccessDialog(bool isPaid) {
-    showDialog(context: context, barrierDismissible: false, builder: (context) => _SuccessDialog(isPaid: isPaid));
+    if (!mounted) return;
+    showDialog(context: context, barrierDismissible: false, builder: (context) => SuccessDialog(isPaid: isPaid));
   }
 }
 
 // Classes pour les dialogues
-class _LoadingDialog extends StatelessWidget {
+class LoadingDialog extends StatelessWidget {
   final String paymentMethod;
-  const _LoadingDialog({required this.paymentMethod});
+  const LoadingDialog({super.key, required this.paymentMethod});
+
   @override
   Widget build(BuildContext context) {
     return Dialog(backgroundColor: Colors.transparent, child: Container(
-      padding: const EdgeInsets.all(24), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.1), blurRadius: 20, offset: const Offset(0, 8))]),
+      padding: const EdgeInsets.all(24), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.1), blurRadius: 20, offset: const Offset(0, 8))]),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
-        Container(width: 60, height: 60, child: CircularProgressIndicator(color: Color(0xFF002B6B), strokeWidth: 3)),
-        const SizedBox(height: 20), Text('Traitement en cours', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Color(0xFF002B6B))),
-        const SizedBox(height: 8), Text('Paiement via $paymentMethod...', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF64748B), fontSize: 14)),
+        SizedBox(width: 60, height: 60, child: CircularProgressIndicator(color: Color(0xFF002B6B), strokeWidth: 3)),
+        const SizedBox(height: 20), const Text('Traitement en cours', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Color(0xFF002B6B))),
+        const SizedBox(height: 8), Text('Paiement via $paymentMethod...', textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFF64748B), fontSize: 14)),
       ]),
     ));
   }
 }
 
-class _SuccessDialog extends StatelessWidget {
+class SuccessDialog extends StatelessWidget {
   final bool isPaid;
-  const _SuccessDialog({required this.isPaid});
+  const SuccessDialog({super.key, required this.isPaid});
+
   @override
   Widget build(BuildContext context) {
     return Dialog(backgroundColor: Colors.transparent, child: Container(
-      padding: const EdgeInsets.all(24), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.1), blurRadius: 20, offset: const Offset(0, 8))]),
+      padding: const EdgeInsets.all(24), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.1), blurRadius: 20, offset: const Offset(0, 8))]),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
-        Container(width: 80, height: 80, decoration: BoxDecoration(color: Color.fromARGB(255, isPaid ? 16 : 245, isPaid ? 185 : 158, isPaid ? 129 : 11).withAlpha((0.1 * 255).toInt()), shape: BoxShape.circle), child: Icon(isPaid ? Icons.check_circle : Icons.schedule, color: isPaid ? Color(0xFF10B981) : Color(0xFFF59E0B), size: 40)),
-        const SizedBox(height: 20), Text(isPaid ? 'Souscription Réussie!' : 'Proposition Enregistrée!', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: Color(0xFF002B6B))),
-        const SizedBox(height: 12), Text(isPaid ? 'Félicitations! Votre contrat CORIS SÉRÉNITÉ est maintenant actif. Vous recevrez un email de confirmation sous peu.' : 'Votre proposition a été enregistrée avec succès. Vous pouvez effectuer le paiement plus tard depuis votre espace client.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF64748B), fontSize: 14, height: 1.4)),
-        const SizedBox(height: 24), SizedBox(width: double.infinity, child: ElevatedButton(onPressed: () => Navigator.of(context).popUntil((route) => route.isFirst), style: ElevatedButton.styleFrom(backgroundColor: Color(0xFF002B6B), padding: const EdgeInsets.symmetric(vertical: 16), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))), child: Text('Retour à l\'accueil', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600)))),
+        Container(width: 80, height: 80, decoration: BoxDecoration(color: isPaid ? vertSucces.withValues(alpha: 0.1) : orangeWarning.withValues(alpha: 0.1), shape: BoxShape.circle), child: Icon(isPaid ? Icons.check_circle : Icons.schedule, color: isPaid ? vertSucces : orangeWarning, size: 40)),
+        const SizedBox(height: 20),  Text(isPaid ? 'Souscription Réussie!' : 'Proposition Enregistrée!', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: Color(0xFF002B6B))),
+        const SizedBox(height: 12), Text(isPaid ? 'Félicitations! Votre contrat CORIS SÉRÉNITÉ est maintenant actif. Vous recevrez un email de confirmation sous peu.' : 'Votre proposition a été enregistrée avec succès. Vous pouvez effectuer le paiement plus tard depuis votre espace client.', textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFF64748B), fontSize: 14, height: 1.4)),
+        const SizedBox(height: 24), SizedBox(width: double.infinity, child: ElevatedButton(onPressed: () => Navigator.of(context).popUntil((route) => route.isFirst), style: ElevatedButton.styleFrom(backgroundColor: Color(0xFF002B6B), padding: const EdgeInsets.symmetric(vertical: 16), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))), child: const Text('Retour à l\'accueil', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600)))),
       ]),
     ));
   }
 }
 
-class _PaymentBottomSheet extends StatelessWidget {
+class PaymentBottomSheet extends StatelessWidget {
   final Function(String) onPayNow;
   final VoidCallback onPayLater;
-  const _PaymentBottomSheet({required this.onPayNow, required this.onPayLater});
+  const PaymentBottomSheet({super.key, required this.onPayNow, required this.onPayLater});
+
   @override
   Widget build(BuildContext context) {
-    return Container(decoration: BoxDecoration(color: Colors.white, borderRadius: const BorderRadius.vertical(top: Radius.circular(20)), boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.1), blurRadius: 20, offset: const Offset(0, -4))]), child: SafeArea(child: Padding(padding: const EdgeInsets.all(20), child: Column(mainAxisSize: MainAxisSize.min, children: [
+    return Container(decoration: BoxDecoration(color: Colors.white, borderRadius: const BorderRadius.vertical(top: Radius.circular(20)), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.1), blurRadius: 20, offset: const Offset(0, -4))]), child: SafeArea(child: Padding(padding: const EdgeInsets.all(20), child: Column(mainAxisSize: MainAxisSize.min, children: [
       Container(width: 40, height: 4, decoration: BoxDecoration(color: Colors.grey[300], borderRadius: BorderRadius.circular(2))), const SizedBox(height: 24),
-      Row(children: [Icon(Icons.payment, color: Color(0xFF002B6B), size: 28), const SizedBox(width: 12), Text('Options de Paiement', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: Color(0xFF002B6B)))]),
+      Row(children: [Icon(Icons.payment, color: Color(0xFF002B6B), size: 28), const SizedBox(width: 12), const Text('Options de Paiement', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: Color(0xFF002B6B)))]),
       const SizedBox(height: 24), _buildPaymentOption('Wave', Icons.waves, Colors.blue, 'Paiement mobile sécurisé', () => onPayNow('Wave')), const SizedBox(height: 12),
       _buildPaymentOption('Orange Money', Icons.phone_android, Colors.orange, 'Paiement mobile Orange', () => onPayNow('Orange Money')), const SizedBox(height: 24),
       Row(children: [Expanded(child: Divider(color: Colors.grey[300])), const Padding(padding: EdgeInsets.symmetric(horizontal: 16), child: Text('OU', style: TextStyle(color: Color(0xFF64748B), fontWeight: FontWeight.w500))), Expanded(child: Divider(color: Colors.grey[300]))]), const SizedBox(height: 20),
-      SizedBox(width: double.infinity, child: OutlinedButton(onPressed: onPayLater, style: OutlinedButton.styleFrom(side: BorderSide(color: Color(0xFF002B6B), width: 2), padding: const EdgeInsets.symmetric(vertical: 16), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))), child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [Icon(Icons.schedule, color: Color(0xFF002B6B), size: 20), const SizedBox(width: 8), Text('Payer plus tard', style: TextStyle(color: Color(0xFF002B6B), fontWeight: FontWeight.w600, fontSize: 16))]))),
+      SizedBox(width: double.infinity, child: OutlinedButton(onPressed: onPayLater, style: OutlinedButton.styleFrom(side: BorderSide(color: Color(0xFF002B6B), width: 2), padding: const EdgeInsets.symmetric(vertical: 16), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))), child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [Icon(Icons.schedule, color: Color(0xFF002B6B), size: 20), const SizedBox(width: 8), const Text('Payer plus tard', style: TextStyle(color: Color(0xFF002B6B), fontWeight: FontWeight.w600, fontSize: 16))]))),
       SizedBox(height: MediaQuery.of(context).viewInsets.bottom),
     ]))));
   }
+
   Widget _buildPaymentOption(String title, IconData icon, Color color, String subtitle, VoidCallback onTap) {
-    return InkWell(onTap: onTap, borderRadius: BorderRadius.circular(16), child: Container(width: double.infinity, padding: const EdgeInsets.all(20), decoration: BoxDecoration(color: Color(0xFFF8FAFC), borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.grey.withOpacity(0.2))), child: Row(children: [
-      Container(padding: const EdgeInsets.all(12), decoration: BoxDecoration(color: Color.fromARGB(255, color.red, color.green, color.blue).withAlpha((0.1 * 255).toInt()), borderRadius: BorderRadius.circular(12)), child: Icon(icon, color: color, size: 24)),
+    return InkWell(onTap: onTap, borderRadius: BorderRadius.circular(16), child: Container(width: double.infinity, padding: const EdgeInsets.all(20), decoration: BoxDecoration(color: Color(0xFFF8FAFC), borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.grey.withValues(alpha: 0.2))), child: Row(children: [
+      Container(padding: const EdgeInsets.all(12), decoration: BoxDecoration(color: color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(12)), child: Icon(icon, color: color, size: 24)),
       const SizedBox(width: 16), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(title, style: TextStyle(fontWeight: FontWeight.w600, color: Color(0xFF002B6B), fontSize: 16)), const SizedBox(height: 4), Text(subtitle, style: TextStyle(color: Color(0xFF64748B), fontSize: 12))])),
       Icon(Icons.arrow_forward_ios, color: Color(0xFF64748B), size: 16),
     ])));

@@ -784,7 +784,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
             ),
             boxShadow: [
               BoxShadow(
-                color: bleuCoris.withOpacity(0.3),
+                color: bleuCoris.withValues(alpha: 0.3),
                 blurRadius: 8,
                 offset: const Offset(0, 4),
               ),
@@ -831,7 +831,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           borderRadius: BorderRadius.circular(fontSize * 0.6),
           boxShadow: [
             BoxShadow(
-              color: (_currentPage == 2 ? rougeCoris : bleuCoris).withOpacity(0.3),
+              color: (_currentPage == 2 ? rougeCoris : bleuCoris).withValues(alpha: 0.3),
               blurRadius: 8,
               offset: const Offset(0, 4),
             ),

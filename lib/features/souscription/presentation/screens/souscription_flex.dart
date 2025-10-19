@@ -6,17 +6,17 @@ import 'package:http/http.dart' as http;
 import 'package:mycorislife/services/subscription_service.dart';
 import 'dart:convert';
 import 'dart:io';
-import 'package:intl/intl.dart';
+
 
 class SouscriptionFlexPage extends StatefulWidget {
   final Map<String, dynamic>? simulationData;
   const SouscriptionFlexPage({super.key, this.simulationData});
 
   @override
-  _SouscriptionFlexPageState createState() => _SouscriptionFlexPageState();
+  SouscriptionFlexPageState createState() => SouscriptionFlexPageState();
 }
 
-class _SouscriptionFlexPageState extends State<SouscriptionFlexPage>
+class SouscriptionFlexPageState extends State<SouscriptionFlexPage>
     with TickerProviderStateMixin {
   // Charte graphique CORIS améliorée
   static const Color bleuCoris = Color(0xFF002B6B);
@@ -28,7 +28,6 @@ class _SouscriptionFlexPageState extends State<SouscriptionFlexPage>
   static const Color grisLeger = Color(0xFFF1F5F9);
   static const Color vertSucces = Color(0xFF10B981);
   static const Color orangeWarning = Color(0xFFF59E0B);
-  static const Color bleuClair = Color(0xFFE8F4FD);
 
   final PageController _pageController = PageController();
   late AnimationController _animationController;
@@ -574,7 +573,6 @@ class _SouscriptionFlexPageState extends State<SouscriptionFlexPage>
   void initState() {
     super.initState();
     
-    // Initialisation des animations
     _animationController = AnimationController(
       duration: Duration(milliseconds: 800),
       vsync: this,
@@ -591,10 +589,7 @@ class _SouscriptionFlexPageState extends State<SouscriptionFlexPage>
     );
     _animationController.forward();
     
-    // Pré-remplir les données de simulation si fournies
     _prefillSimulationData();
-    
-    // Chargement des données utilisateur
     _loadUserData();
   }
 
@@ -620,7 +615,6 @@ class _SouscriptionFlexPageState extends State<SouscriptionFlexPage>
     }
   }
 
-  // Méthode pour charger les données utilisateur
   Future<void> _loadUserData() async {
     try {
       final token = await storage.read(key: 'token');
@@ -637,23 +631,23 @@ class _SouscriptionFlexPageState extends State<SouscriptionFlexPage>
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
         if (data['success'] == true) {
-          setState(() {
-            _userData = data['user'];
-            // Extraire la date de naissance et calculer l'âge
-            if (_userData['date_naissance'] != null) {
-              _dateNaissance = DateTime.parse(_userData['date_naissance']);
-              final maintenant = DateTime.now();
-              _age = maintenant.year - _dateNaissance!.year;
-              if (maintenant.month < _dateNaissance!.month ||
-                  (maintenant.month == _dateNaissance!.month && maintenant.day < _dateNaissance!.day)) {
-                _age--;
+          if (mounted) {
+            setState(() {
+              _userData = data['user'];
+              if (_userData['date_naissance'] != null) {
+                _dateNaissance = DateTime.parse(_userData['date_naissance']);
+                final maintenant = DateTime.now();
+                _age = maintenant.year - _dateNaissance!.year;
+                if (maintenant.month < _dateNaissance!.month ||
+                    (maintenant.month == _dateNaissance!.month && maintenant.day < _dateNaissance!.day)) {
+                  _age--;
+                }
               }
+            });
+            
+            if (_age > 0) {
+              _effectuerCalcul();
             }
-          });
-          
-          // Effectuer le calcul après le chargement des données
-          if (_age > 0) {
-            _effectuerCalcul();
           }
         }
       }
@@ -735,12 +729,10 @@ class _SouscriptionFlexPageState extends State<SouscriptionFlexPage>
   }
 
   double _findRatePerteEmploi(int dureeAnnees, Map<String, double> table) {
-    // Pour les durées supérieures à 6 ans, on prend toujours le taux pour 6 ans
     if (dureeAnnees > 6) {
       dureeAnnees = 6;
     }
     
-    // Convertir le nombre d'années en chaîne pour la clé du tableau
     String cle = dureeAnnees.toString();
     return table[cle] ?? 0.0;
   }
@@ -757,7 +749,6 @@ class _SouscriptionFlexPageState extends State<SouscriptionFlexPage>
     int dureeMois = _selectedDureeType == 'années' ? duree * 12 : duree;
     int dureeAnnees = _selectedDureeType == 'années' ? duree : (dureeMois / 12).ceil();
 
-    // Calcul des dates d'effet et d'échéance
     final maintenant = DateTime.now();
     _dateEffetContrat = maintenant;
 
@@ -768,7 +759,6 @@ class _SouscriptionFlexPageState extends State<SouscriptionFlexPage>
         maintenant.day,
       );
     } else {
-      // Pour les mois, on ajoute le nombre de mois à la date actuelle
       int newMonth = maintenant.month + duree;
       int newYear = maintenant.year;
       
@@ -788,7 +778,6 @@ class _SouscriptionFlexPageState extends State<SouscriptionFlexPage>
       );
     }
 
-    // Taux de base selon type de prêt
     double rateBase;
     if (_selectedTypePret == 'Prêt amortissable' || _selectedTypePret == 'Prêt scolaire') {
       rateBase = _findRateInMap(
@@ -797,7 +786,6 @@ class _SouscriptionFlexPageState extends State<SouscriptionFlexPage>
         dureeMois: dureeMois,
       );
     } else {
-      // Prêt découvert
       rateBase = _findRateInMap(
         table: tarifsPretDecouvert,
         age: _age,
@@ -808,7 +796,6 @@ class _SouscriptionFlexPageState extends State<SouscriptionFlexPage>
     final rateBaseDecimal = rateBase / 100;
     final primeBase = (capital * rateBaseDecimal).clamp(0, double.infinity);
 
-    // Garanties optionnelles
     double primePrevoyance = 0.0;
     if (_garantiePrevoyance && _selectedTypePret != 'Prêt scolaire') {
       final capitalPrev = _parseDouble(_capitalPrevoyanceController.text);
@@ -851,32 +838,37 @@ class _SouscriptionFlexPageState extends State<SouscriptionFlexPage>
       );
 
       if (result != null) {
-        setState(() {
-          _pieceIdentite = File(result.files.single.path!);
-        });
+        if (mounted) {
+          setState(() {
+            _pieceIdentite = File(result.files.single.path!);
+          });
 
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Row(
-              children: [
-                Icon(Icons.check_circle, color: blanc),
-                SizedBox(width: 12),
-                Text('Document ajouté avec succès'),
-              ],
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Row(
+                children: [                    
+                  Icon(Icons.check_circle, color: blanc),
+                  SizedBox(width: 12),
+                  Text('Document ajouté avec succès'),
+                ],
+              ),
+              backgroundColor: vertSucces,
+              behavior: SnackBarBehavior.floating,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              margin: EdgeInsets.all(16),
             ),
-            backgroundColor: vertSucces,
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            margin: EdgeInsets.all(16),
-          ),
-        );
+          );
+        }
       }
     } catch (e) {
-      _showErrorSnackBar('Erreur lors de la sélection du fichier');
+      if (mounted) {
+        _showErrorSnackBar('Erreur lors de la sélection du fichier');
+      }
     }
   }
 
   void _showErrorSnackBar(String message) {
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Row(children: [Icon(Icons.error_outline, color: blanc), SizedBox(width: 12), Text(message)]),
@@ -1014,7 +1006,7 @@ class _SouscriptionFlexPageState extends State<SouscriptionFlexPage>
                           Text(
                             'Protégez votre prêt et votre famille',
                             style: TextStyle(
-                              color: blanc.withOpacity(0.9),
+                              color: blanc.withValues(alpha: 0.9),
                               fontSize: 14,
                               fontWeight: FontWeight.w400,
                             ),
@@ -1067,7 +1059,7 @@ class _SouscriptionFlexPageState extends State<SouscriptionFlexPage>
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Color.fromRGBO(0, 0, 0, 0.05),
             blurRadius: 20,
             offset: Offset(0, 4),
           ),
@@ -1087,7 +1079,7 @@ class _SouscriptionFlexPageState extends State<SouscriptionFlexPage>
                       shape: BoxShape.circle,
                       boxShadow: i <= _currentStep ? [
                         BoxShadow(
-                          color: bleuCoris.withOpacity(0.3),
+                          color: Color.fromRGBO(0, 43, 107, 0.3),
                           blurRadius: 8,
                           offset: Offset(0, 2),
                         ),
@@ -1148,7 +1140,7 @@ class _SouscriptionFlexPageState extends State<SouscriptionFlexPage>
                       borderRadius: BorderRadius.circular(16),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withOpacity(0.1),
+                          color: Color.fromRGBO(0, 0, 0, 0.1),
                           blurRadius: 12,
                           offset: Offset(0, 6),
                         ),
@@ -1164,7 +1156,7 @@ class _SouscriptionFlexPageState extends State<SouscriptionFlexPage>
                               Container(
                                 padding: EdgeInsets.all(8),
                                 decoration: BoxDecoration(
-                                  color: bleuCoris.withOpacity(0.1),
+                                  color: Color.fromRGBO(0, 43, 107, 0.1),
                                   borderRadius: BorderRadius.circular(10),
                                 ),
                                 child: Icon(
@@ -1202,7 +1194,6 @@ class _SouscriptionFlexPageState extends State<SouscriptionFlexPage>
                           ),
                           SizedBox(height: 16),
                          
-                          // Durée avec unité - CORRIGÉ POUR ÉVITER LE DÉBORDEMENT
                           Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
@@ -1304,7 +1295,7 @@ class _SouscriptionFlexPageState extends State<SouscriptionFlexPage>
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.1),
+            color: Color.fromRGBO(0, 0, 0, 0.1),
             blurRadius: 10,
             offset: Offset(0, 5),
           ),
@@ -1356,7 +1347,7 @@ class _SouscriptionFlexPageState extends State<SouscriptionFlexPage>
 
         Container(
           decoration: BoxDecoration(
-            color: bleuCoris.withOpacity(0.05),
+            color: Color.fromRGBO(0, 43, 107, 0.05),
             borderRadius: BorderRadius.circular(12),
           ),
           child: CheckboxListTile(
@@ -1396,7 +1387,7 @@ class _SouscriptionFlexPageState extends State<SouscriptionFlexPage>
 
         Container(
           decoration: BoxDecoration(
-            color: bleuCoris.withOpacity(0.05),
+            color: Color.fromRGBO(0, 43, 107, 0.05),
             borderRadius: BorderRadius.circular(12),
           ),
           child: CheckboxListTile(
@@ -1444,10 +1435,13 @@ class _SouscriptionFlexPageState extends State<SouscriptionFlexPage>
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [vertSucces.withOpacity(0.1), vertSucces.withOpacity(0.05)],
+          colors: [
+            Color.fromRGBO(16, 185, 129, 0.1),
+            Color.fromRGBO(16, 185, 129, 0.05)
+          ],
         ),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: vertSucces.withOpacity(0.3)),
+        border: Border.all(color: Color.fromRGBO(16, 185, 129, 0.3)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1521,9 +1515,9 @@ class _SouscriptionFlexPageState extends State<SouscriptionFlexPage>
           decoration: InputDecoration(
             hintText: hint,
             hintStyle: TextStyle(fontSize: 14),
-            prefixIcon: Icon(icon, color: bleuCoris.withOpacity(0.7)),
+            prefixIcon: Icon(icon, color: Color.fromRGBO(0, 43, 107, 0.7)),
             suffixText: suffix,
-            suffixStyle: TextStyle(color: bleuCoris.withOpacity(0.7)),
+            suffixStyle: TextStyle(color: Color.fromRGBO(0, 43, 107, 0.7)),
             filled: true,
             fillColor: fondCarte,
             border: OutlineInputBorder(
@@ -1643,7 +1637,7 @@ class _SouscriptionFlexPageState extends State<SouscriptionFlexPage>
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Color.fromRGBO(0, 0, 0, 0.05),
             blurRadius: 10,
             offset: Offset(0, 2),
           ),
@@ -1688,7 +1682,7 @@ class _SouscriptionFlexPageState extends State<SouscriptionFlexPage>
           margin: EdgeInsets.all(8),
           padding: EdgeInsets.all(8),
           decoration: BoxDecoration(
-            color: bleuCoris.withOpacity(0.1),
+            color: Color.fromRGBO(0, 43, 107, 0.1),
             borderRadius: BorderRadius.circular(8),
           ),
           child: Icon(icon, color: bleuCoris, size: 20),
@@ -1733,7 +1727,7 @@ class _SouscriptionFlexPageState extends State<SouscriptionFlexPage>
           margin: EdgeInsets.all(8),
           padding: EdgeInsets.all(8),
           decoration: BoxDecoration(
-            color: bleuCoris.withOpacity(0.1),
+            color: Color.fromRGBO(0, 43, 107, 0.1),
             borderRadius: BorderRadius.circular(8),
           ),
           child: Icon(icon, color: bleuCoris, size: 20),
@@ -1783,7 +1777,6 @@ class _SouscriptionFlexPageState extends State<SouscriptionFlexPage>
         SizedBox(height: 6),
         Row(
           children: [
-            // Dropdown pour l'indicatif
             Container(
               width: 100,
               decoration: BoxDecoration(
@@ -1809,7 +1802,6 @@ class _SouscriptionFlexPageState extends State<SouscriptionFlexPage>
               ),
             ),
             SizedBox(width: 10),
-            // Champ de téléphone
             Expanded(
               child: TextFormField(
                 controller: controller,
@@ -1819,7 +1811,7 @@ class _SouscriptionFlexPageState extends State<SouscriptionFlexPage>
                   contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 14),
                   hintText: '00 00 00 00',
                   hintStyle: TextStyle(fontSize: 14),
-                  prefixIcon: Icon(Icons.phone_outlined, size: 20, color: bleuCoris.withOpacity(0.7)),
+                  prefixIcon: Icon(Icons.phone_outlined, size: 20, color: Color.fromRGBO(0, 43, 107, 0.7)),
                   filled: true,
                   fillColor: fondCarte,
                   border: OutlineInputBorder(
@@ -1856,7 +1848,7 @@ class _SouscriptionFlexPageState extends State<SouscriptionFlexPage>
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Color.fromRGBO(0, 0, 0, 0.05),
             blurRadius: 10,
             offset: Offset(0, 2),
           ),
@@ -1888,13 +1880,13 @@ class _SouscriptionFlexPageState extends State<SouscriptionFlexPage>
               padding: EdgeInsets.all(20),
               decoration: BoxDecoration(
                 color: _pieceIdentite != null
-                  ? vertSucces.withOpacity(0.1)
-                  : bleuCoris.withOpacity(0.05),
+                  ? Color.fromRGBO(16, 185, 129, 0.1)
+                  : Color.fromRGBO(0, 43, 107, 0.05),
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(
                   color: _pieceIdentite != null
                     ? vertSucces
-                    : bleuCoris.withOpacity(0.3),
+                    : Color.fromRGBO(0, 43, 107, 0.3),
                   width: 2,
                 ),
               ),
@@ -1973,7 +1965,7 @@ class _SouscriptionFlexPageState extends State<SouscriptionFlexPage>
                     vertSucces,
                     [
   _buildCombinedRecapRow('Produit', 'FLEX EMPRUNTEUR', 'Type de prêt', _selectedTypePret),
-  _buildCombinedRecapRow('Capital à garantir', _formatMontant(_calculatedCapital), 'Durée', '${_dureeController.text} ${_selectedDureeType}'),
+  _buildCombinedRecapRow('Capital à garantir', _formatMontant(_calculatedCapital), 'Durée', '${_dureeController.text} $_selectedDureeType'),
   if (_dateEffetContrat != null && _dateEcheanceContrat != null)
     _buildCombinedRecapRow('Date d\'effet', _formatDate(_dateEffetContrat!.toString()), 'Date d\'échéance', _formatDate(_dateEcheanceContrat!.toString())),
   if (_dateEffetContrat != null && _dateEcheanceContrat == null)
@@ -2019,9 +2011,9 @@ class _SouscriptionFlexPageState extends State<SouscriptionFlexPage>
                   Container(
                     padding: EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: orangeWarning.withOpacity(0.1),
+                      color: Color.fromRGBO(245, 158, 11, 0.1),
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: orangeWarning.withOpacity(0.3)),
+                      border: Border.all(color: Color.fromRGBO(245, 158, 11, 0.3)),
                     ),
                     child: Column(
                       children: [
@@ -2101,49 +2093,52 @@ class _SouscriptionFlexPageState extends State<SouscriptionFlexPage>
   }
 
   Widget _buildRecapSection(String title, IconData icon, Color color, List<Widget> children) {
-    return Container(
-      padding: EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: blanc,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 10,
-            offset: Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                padding: EdgeInsets.all(6),
-                decoration: BoxDecoration(
-                  color: color.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Icon(icon, color: color, size: 18),
+  final int r = ((color.r * 255.0).round()).toInt();
+  final int g = ((color.g * 255.0).round()).toInt();
+  final int b = ((color.b * 255.0).round()).toInt();
+  return Container(
+    padding: EdgeInsets.all(16),
+    decoration: BoxDecoration(
+      color: blanc,
+      borderRadius: BorderRadius.circular(12),
+      boxShadow: [
+        BoxShadow(
+          color: Color.fromRGBO(0, 0, 0, 0.05),
+          blurRadius: 10,
+          offset: Offset(0, 2),
+        ),
+      ],
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Container(
+              padding: EdgeInsets.all(6),
+              decoration: BoxDecoration(
+                color: Color.fromRGBO(r, g, b, 25), // 0.1 alpha = 25/255
+                borderRadius: BorderRadius.circular(6),
               ),
-              SizedBox(width: 10),
-              Text(
-                title,
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                  color: color,
-                ),
+              child: Icon(icon, color: color, size: 18),
+            ),
+            SizedBox(width: 10),
+            Text(
+              title,
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                color: color,
               ),
-            ],
-          ),
-          SizedBox(height: 12),
-          ...children,
-        ],
-      ),
-    );
-  }
+            ),
+          ],
+        ),
+        SizedBox(height: 12),
+        ...children,
+      ],
+    ),
+  );
+}
 
   Widget _buildSubsectionTitle(String title) {
     return Text(
@@ -2171,7 +2166,7 @@ class _SouscriptionFlexPageState extends State<SouscriptionFlexPage>
                     fontWeight: FontWeight.w500,
                     color: grisTexte,
                     fontSize: 12,
-                  ),
+                ),
                 ),
                 Text(
                   value1,
@@ -2222,7 +2217,7 @@ class _SouscriptionFlexPageState extends State<SouscriptionFlexPage>
         color: blanc,
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Color.fromRGBO(0, 0, 0, 0.05),
             blurRadius: 20,
             offset: Offset(0, -4),
           ),
@@ -2270,7 +2265,7 @@ class _SouscriptionFlexPageState extends State<SouscriptionFlexPage>
                     borderRadius: BorderRadius.circular(12),
                   ),
                   elevation: 0,
-                  shadowColor: bleuCoris.withOpacity(0.3),
+                  shadowColor: Color.fromRGBO(0, 43, 107, 0.3),
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -2299,33 +2294,19 @@ class _SouscriptionFlexPageState extends State<SouscriptionFlexPage>
     );
   }
 
-  void _showPaymentOptions() async {
-    // Sauvegarder les données de souscription avant d'afficher les options de paiement
-    try {
-      await _saveSubscriptionData();
-    } catch (e) {
-      _showErrorSnackBar('Erreur lors de la sauvegarde: $e');
-      return;
-    }
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (context) => _PaymentBottomSheet(
-        onPayNow: (paymentMethod) {
-          Navigator.pop(context);
-          _processPayment(paymentMethod);
-        },
-        onPayLater: () {
-          Navigator.pop(context);
-          _saveAsProposition();
-        },
-      ),
-    );
-  }
+void _showPaymentOptions() {
+  showModalBottomSheet(
+    context: context, 
+    isScrollControlled: true, 
+    backgroundColor: Colors.transparent, 
+    builder: (context) => PaymentBottomSheet(
+      onPayNow: _processPayment, 
+      onPayLater: _saveAsProposition
+    )
+  );
+}
 
-  // Méthode pour sauvegarder les données de souscription
- Future<void> _saveSubscriptionData() async {
+Future<int> _saveSubscriptionData() async {
   try {
     final subscriptionService = SubscriptionService();
 
@@ -2354,7 +2335,6 @@ class _SouscriptionFlexPageState extends State<SouscriptionFlexPage>
       'capital_garanti': _calculatedCapital,
       'date_effet': _dateEffetContrat?.toIso8601String(),
       'date_echeance': _dateEcheanceContrat?.toIso8601String(),
-      'status': 'proposition',
     };
 
     final response = await subscriptionService.createSubscription(subscriptionData);
@@ -2364,34 +2344,92 @@ class _SouscriptionFlexPageState extends State<SouscriptionFlexPage>
       throw Exception(responseData['message'] ?? 'Erreur lors de la sauvegarde');
     }
     
+    return responseData['data']['id'];
     
   } catch (e) {
+    debugPrint('Erreur sauvegarde souscription: $e');
     rethrow;
   }
 }
 
-
-  void _processPayment(String paymentMethod) {
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (context) => _LoadingDialog(paymentMethod: paymentMethod),
+Future<void> _updatePaymentStatus(int subscriptionId, bool paymentSuccess, {String? paymentMethod}) async {
+  try {
+    final subscriptionService = SubscriptionService();
+    final response = await subscriptionService.updatePaymentStatus(
+      subscriptionId, 
+      paymentSuccess,
+      paymentMethod: paymentMethod,
     );
-    Future.delayed(Duration(seconds: 3), () {
-      Navigator.pop(context);
-      _showSuccessDialog(true);
-    });
+    
+    final responseData = jsonDecode(response.body);
+    
+    if (response.statusCode != 200 || !responseData['success']) {
+      throw Exception(responseData['message'] ?? 'Erreur lors de la mise à jour du statut');
+    }
+    
+    debugPrint('Statut mis à jour: ${paymentSuccess ? 'contrat' : 'proposition'}');
+    
+  } catch (e) {
+    debugPrint('Erreur mise à jour statut: $e');
+    rethrow;
   }
+}
 
-  void _saveAsProposition() {
-    _showSuccessDialog(false);
+Future<bool> _simulatePayment(String paymentMethod) async {
+  await Future.delayed(const Duration(seconds: 2));
+  return true;
+}
+
+  void _processPayment(String paymentMethod) async {
+  if (!mounted) return;
+  
+  showDialog(
+    context: context, 
+    barrierDismissible: false, 
+    builder: (context) => LoadingDialog(paymentMethod: paymentMethod)
+  );
+ 
+  try {
+    final subscriptionId = await _saveSubscriptionData();
+    final paymentSuccess = await _simulatePayment(paymentMethod);
+    await _updatePaymentStatus(subscriptionId, paymentSuccess, paymentMethod: paymentMethod);
+    
+    if (!mounted) return;
+    Navigator.pop(context);
+    
+    if (paymentSuccess) {
+      _showSuccessDialog(true);
+    } else {
+      _showErrorSnackBar('Paiement échoué. Votre proposition a été sauvegardée.');
+    }
+    
+  } catch (e) {
+    if (mounted) {
+      Navigator.pop(context);
+      _showErrorSnackBar('Erreur lors du traitement: $e');
+    }
   }
+}
+
+  void _saveAsProposition() async {
+  try {
+     await _saveSubscriptionData();
+    if (mounted) {
+      _showSuccessDialog(false);
+    }
+  } catch (e) {
+    if (mounted) {
+      _showErrorSnackBar('Erreur lors de la sauvegarde: $e');
+    }
+  }
+}
 
   void _showSuccessDialog(bool isPaid) {
+    if (!mounted) return;
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (context) => _SuccessDialog(isPaid: isPaid),
+      builder: (context) => SuccessDialog(isPaid: isPaid),
     );
   }
 
@@ -2412,10 +2450,9 @@ class _SouscriptionFlexPageState extends State<SouscriptionFlexPage>
   }
 }
 
-// Dialog de chargement moderne
-class _LoadingDialog extends StatelessWidget {
+class LoadingDialog extends StatelessWidget {
   final String paymentMethod;
-  const _LoadingDialog({required this.paymentMethod});
+  const LoadingDialog({super.key, required this.paymentMethod});
 
   @override
   Widget build(BuildContext context) {
@@ -2428,7 +2465,7 @@ class _LoadingDialog extends StatelessWidget {
           borderRadius: BorderRadius.circular(20),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.1),
+              color: Color.fromRGBO(0, 0, 0, 0.1),
               blurRadius: 20,
               offset: Offset(0, 8),
             ),
@@ -2437,7 +2474,7 @@ class _LoadingDialog extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
+            SizedBox(
               width: 60,
               height: 60,
               child: CircularProgressIndicator(
@@ -2470,10 +2507,9 @@ class _LoadingDialog extends StatelessWidget {
   }
 }
 
-// Dialog de succès moderne
-class _SuccessDialog extends StatelessWidget {
+class SuccessDialog extends StatelessWidget {
   final bool isPaid;
-  const _SuccessDialog({required this.isPaid});
+  const SuccessDialog({super.key, required this.isPaid});
 
   @override
   Widget build(BuildContext context) {
@@ -2486,7 +2522,7 @@ class _SuccessDialog extends StatelessWidget {
           borderRadius: BorderRadius.circular(20),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.1),
+              color: Color.fromRGBO(0, 0, 0, 0.1),
               blurRadius: 20,
               offset: Offset(0, 8),
             ),
@@ -2499,7 +2535,7 @@ class _SuccessDialog extends StatelessWidget {
               width: 80,
               height: 80,
               decoration: BoxDecoration(
-                color: isPaid ? Color(0xFF10B981).withOpacity(0.1) : Color(0xFFF59E0B).withOpacity(0.1),
+                color: isPaid ? Color.fromRGBO(16, 185, 129, 25) : Color.fromRGBO(245, 158, 11, 25),
                 shape: BoxShape.circle,
               ),
               child: Icon(
@@ -2559,11 +2595,11 @@ class _SuccessDialog extends StatelessWidget {
   }
 }
 
-// Bottom sheet de paiement moderne
-class _PaymentBottomSheet extends StatelessWidget {
+class PaymentBottomSheet extends StatelessWidget {
   final Function(String) onPayNow;
   final VoidCallback onPayLater;
-  const _PaymentBottomSheet({
+  const PaymentBottomSheet({
+    super.key,
     required this.onPayNow,
     required this.onPayLater,
   });
@@ -2576,7 +2612,7 @@ class _PaymentBottomSheet extends StatelessWidget {
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.1),
+            color: Color.fromRGBO(0, 0, 0, 0.1),
             blurRadius: 20,
             offset: Offset(0, -4),
           ),
@@ -2592,7 +2628,7 @@ class _PaymentBottomSheet extends StatelessWidget {
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: Colors.grey[300],
+                  color: Color.fromRGBO(158, 158, 158, 77), // 0.3 alpha
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -2630,7 +2666,7 @@ class _PaymentBottomSheet extends StatelessWidget {
               SizedBox(height: 24),
               Row(
                 children: [
-                  Expanded(child: Divider(color: Colors.grey[300])),
+                  Expanded(child: Divider(color: Color.fromRGBO(158, 158, 158, 77))),
                   Padding(
                     padding: EdgeInsets.symmetric(horizontal: 16),
                     child: Text(
@@ -2641,7 +2677,7 @@ class _PaymentBottomSheet extends StatelessWidget {
                       ),
                     ),
                   ),
-                  Expanded(child: Divider(color: Colors.grey[300])),
+                  Expanded(child: Divider(color: Color.fromRGBO(158, 158, 158, 77))),
                 ],
               ),
               SizedBox(height: 20),
@@ -2682,65 +2718,68 @@ class _PaymentBottomSheet extends StatelessWidget {
   }
 
   Widget _buildPaymentOption(
-    String title,
-    IconData icon,
-    Color color,
-    String subtitle,
-    VoidCallback onTap
-  ) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        width: double.infinity,
-        padding: EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          color: Color(0xFFF8FAFC),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: Colors.grey.withOpacity(0.2)),
-        ),
-        child: Row(
-          children: [
-            Container(
-              padding: EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: color.withOpacity(0.1),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(icon, color: color, size: 24),
-            ),
-            SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: TextStyle(
-                      fontWeight: FontWeight.w600,
-                      color: Color(0xFF002B6B),
-                      fontSize: 16,
-                    ),
-                  ),
-                  SizedBox(height: 4),
-                  Text(
-                    subtitle,
-                    style: TextStyle(
-                      color: Color(0xFF64748B),
-                      fontSize: 12,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Icon(
-              Icons.arrow_forward_ios,
-              color: Color(0xFF64748B),
-              size: 16,
-            ),
-          ],
-        ),
+  String title,
+  IconData icon,
+  Color color,
+  String subtitle,
+  VoidCallback onTap
+) {
+  final int r = ((color.r * 255.0).round()).toInt();
+  final int g = ((color.g * 255.0).round()).toInt();
+  final int b = ((color.b * 255.0).round()).toInt();
+  return InkWell(
+    onTap: onTap,
+    borderRadius: BorderRadius.circular(16),
+    child: Container(
+      width: double.infinity,
+      padding: EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color.fromRGBO(158, 158, 158, 51)), // 0.2 alpha
       ),
-    );
-  }
+      child: Row(
+        children: [
+          Container(
+            padding: EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Color.fromRGBO(r, g, b, 25), // 0.1 alpha
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(icon, color: color, size: 24),
+          ),
+          SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    color: const Color(0xFF002B6B),
+                    fontSize: 16,
+                  ),
+                ),
+                SizedBox(height: 4),
+                Text(
+                  subtitle,
+                  style: TextStyle(
+                    color: const Color(0xFF64748B),
+                    fontSize: 12,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Icon(
+            Icons.arrow_forward_ios,
+            color: const Color(0xFF64748B),
+            size: 16,
+          ),
+        ],
+      ),
+    ),
+  );
+}
 }

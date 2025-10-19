@@ -1,26 +1,34 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:mycorislife/models/subscription.dart';
+import 'dart:developer' as developer;
+
+import 'package:mycorislife/services/subscription_service.dart';
 
 class PropositionDetailPage extends StatefulWidget {
-  final Subscription subscription;
+  final int subscriptionId;
   final String propositionNumber;
 
   const PropositionDetailPage({
-    Key? key,
-    required this.subscription,
+    super.key,
+    required this.subscriptionId,
     required this.propositionNumber,
-  }) : super(key: key);
+  });
 
   @override
-  _PropositionDetailPageState createState() => _PropositionDetailPageState();
+  PropositionDetailPageState createState() => PropositionDetailPageState();
 }
 
-class _PropositionDetailPageState extends State<PropositionDetailPage>
+class PropositionDetailPageState extends State<PropositionDetailPage>
     with TickerProviderStateMixin {
   late AnimationController _animationController;
   late Animation<double> _fadeAnimation;
   late Animation<Offset> _slideAnimation;
+
+  final SubscriptionService _service = SubscriptionService();
+  Map<String, dynamic>? _subscriptionData;
+  Map<String, dynamic>? _userData;
+  bool _isLoading = true;
+  String _errorMessage = '';
 
   @override
   void initState() {
@@ -46,7 +54,48 @@ class _PropositionDetailPageState extends State<PropositionDetailPage>
       curve: const Interval(0.2, 1.0, curve: Curves.easeOutBack),
     ));
 
-    _animationController.forward();
+    _loadSubscriptionData();
+  }
+
+  Future<void> _loadSubscriptionData() async {
+    try {
+      final data = await _service.getSubscriptionDetail(widget.subscriptionId);
+      
+      developer.log('=== TOUTES LES CLÉS DISPONIBLES ===');
+      if (data['subscription'] != null) {
+        developer.log('Clés dans subscription: ${data['subscription'].keys}');
+        data['subscription'].forEach((key, value) {
+          if (key != 'souscriptiondata') {
+            developer.log('$key: $value (type: ${value.runtimeType})');
+          }
+        });
+        
+        if (data['subscription']['souscriptiondata'] != null) {
+          developer.log('=== SOUSCRIPTIONDATA ===');
+          developer.log('Type: ${data['subscription']['souscriptiondata'].runtimeType}');
+          if (data['subscription']['souscriptiondata'] is Map) {
+            data['subscription']['souscriptiondata'].forEach((key, value) {
+              developer.log('$key: $value');
+            });
+          } else {
+            developer.log('Contenu: ${data['subscription']['souscriptiondata']}');
+          }
+        }
+      }
+      
+      setState(() {
+        _subscriptionData = data['subscription'];
+        _userData = data['user'];
+        _isLoading = false;
+      });
+      _animationController.forward();
+    } catch (e) {
+      developer.log('Erreur: $e', error: e);
+      setState(() {
+        _errorMessage = e.toString();
+        _isLoading = false;
+      });
+    }
   }
 
   @override
@@ -57,8 +106,9 @@ class _PropositionDetailPageState extends State<PropositionDetailPage>
 
   String _formatDate(dynamic dateValue) {
     try {
-      DateTime date;
+      if (dateValue == null) return 'Non définie';
       
+      DateTime date;
       if (dateValue is DateTime) {
         date = dateValue;
       } else if (dateValue is String) {
@@ -73,6 +123,13 @@ class _PropositionDetailPageState extends State<PropositionDetailPage>
     }
   }
 
+  String _formatMontant(dynamic montant) {
+    if (montant == null) return '0 FCFA';
+    
+    final numValue = montant is String ? double.tryParse(montant) ?? 0 : (montant as num).toDouble();
+    return "${numValue.toStringAsFixed(0).replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (Match m) => '${m[1]} ')} FCFA";
+  }
+
   Color _getBadgeColor(String produit) {
     if (produit.toLowerCase().contains('solidarite')) {
       return const Color(0xFF002B6B);
@@ -82,6 +139,12 @@ class _PropositionDetailPageState extends State<PropositionDetailPage>
       return const Color(0xFF8B5CF6);
     } else if (produit.toLowerCase().contains('retraite')) {
       return const Color(0xFF10B981);
+    } else if (produit.toLowerCase().contains('serenite')) {
+      return const Color(0xFF002B6B);
+    } else if (produit.toLowerCase().contains('familis')) {
+      return const Color(0xFFF59E0B);
+    } else if (produit.toLowerCase().contains('epargne')) {
+      return const Color(0xFF8B5CF6);
     } else {
       return const Color(0xFF002B6B);
     }
@@ -89,34 +152,469 @@ class _PropositionDetailPageState extends State<PropositionDetailPage>
 
   String _getBadgeText(String produit) {
     if (produit.toLowerCase().contains('solidarite')) {
-      return 'ASSURANCE SOLIDARITÉ';
+      return 'CORIS SOLIDARITÉ';
     } else if (produit.toLowerCase().contains('emprunteur')) {
-      return 'ASSURANCE EMPRUNTEUR';
+      return 'FLEX EMPRUNTEUR';
     } else if (produit.toLowerCase().contains('etude')) {
-      return 'ASSURANCE ÉTUDE';
+      return 'CORIS ÉTUDE';
     } else if (produit.toLowerCase().contains('retraite')) {
-      return 'ASSURANCE RETRAITE';
+      return 'CORIS RETRAITE';
+    } else if (produit.toLowerCase().contains('serenite')) {
+      return 'CORIS SÉRÉNITÉ';
+    } else if (produit.toLowerCase().contains('familis')) {
+      return 'CORIS FAMILIS';
+    } else if (produit.toLowerCase().contains('epargne')) {
+      return 'CORIS ÉPARGNE BONUS';
     } else {
       return 'ASSURANCE VIE';
     }
   }
 
-  IconData _getProductIcon(String produit) {
-    if (produit.toLowerCase().contains('solidarite')) {
-      return Icons.people_outline;
-    } else if (produit.toLowerCase().contains('emprunteur')) {
-      return Icons.home_outlined;
-    } else if (produit.toLowerCase().contains('etude')) {
-      return Icons.school_outlined;
-    } else if (produit.toLowerCase().contains('retraite')) {
-      return Icons.savings_outlined;
-    } else {
-      return Icons.security_outlined;
+  String _getProductType() {
+    return _subscriptionData?['produit_nom'] ?? _subscriptionData?['product_type'] ?? 'Produit inconnu';
+  }
+
+  Map<String, dynamic> _getSubscriptionDetails() {
+    return _subscriptionData?['souscriptiondata'] ?? {};
+  }
+
+  Map<String, dynamic> _getSolidariteData() {
+    final details = _getSubscriptionDetails();
+    
+    final dateEffet = details['date_effet'] ?? _subscriptionData?['date_effet'] ?? _subscriptionData?['date_creation'];
+    
+    dynamic dateEcheanceCalculee;
+    if (dateEffet != null) {
+      try {
+        DateTime dateEffetDt = _parseDate(dateEffet);
+        
+        dateEcheanceCalculee = DateTime(
+          dateEffetDt.year + 1,
+          dateEffetDt.month,
+          dateEffetDt.day,
+          dateEffetDt.hour,
+          dateEffetDt.minute,
+          dateEffetDt.second,
+        );
+        
+      } catch (e) {
+        developer.log('Erreur calcul date échéance: $e', error: e);
+      }
     }
+    
+    return {
+      'capital': details['capital'] ?? _subscriptionData?['capital'] ?? 0,
+      'prime_totale': details['prime_totale'] ?? _subscriptionData?['prime_totale'] ?? _subscriptionData?['prime'] ?? 0,
+      'periodicite': details['periodicite'] ?? _subscriptionData?['periodicite'] ?? 'Mensuelle',
+      'date_effet': dateEffet,
+      'date_echeance': details['date_echeance'] ?? _subscriptionData?['date_echeance'] ?? dateEcheanceCalculee,
+      'duree_contrat': '1 an',
+      'conjoints': _extractMembres(details, 'conjoints'),
+      'enfants': _extractMembres(details, 'enfants'),
+      'ascendants': _extractMembres(details, 'ascendants'),
+    };
+  }
+
+  DateTime _parseDate(dynamic dateValue) {
+    if (dateValue is DateTime) return dateValue;
+    if (dateValue is String) return DateTime.parse(dateValue);
+    return DateTime.now();
+  }
+
+  List<dynamic> _extractMembres(Map<String, dynamic> details, String type) {
+    final membres = details[type];
+    
+    developer.log('=== EXTRACTION MEMBRES $type ===');
+    developer.log('Type: $type');
+    developer.log('Valeur trouvée: $membres');
+    developer.log('Type de la valeur: ${membres?.runtimeType}');
+    
+    if (membres is List) {
+      developer.log('Nombre de membres: ${membres.length}');
+      
+      for (var i = 0; i < membres.length; i++) {
+        developer.log('Membre $i: ${membres[i]}');
+        if (membres[i] is Map) {
+          developer.log('  Clés du membre: ${membres[i].keys}');
+          
+          if (!membres[i].containsKey('lien_parente')) {
+            if (type == 'conjoints') {
+              membres[i]['lien_parente'] = 'Conjoint(e)';
+            } else if (type == 'enfants') {
+              membres[i]['lien_parente'] = 'Enfant';
+            } else if (type == 'ascendants') {
+              membres[i]['lien_parente'] = 'Ascendant';
+            }
+          }
+        }
+      }
+      return membres;
+    }
+    
+    return [];
+  }
+
+  Widget _buildProductSection() {
+    final productType = _getProductType().toLowerCase();
+
+    if (productType.contains('solidarite')) {
+      final solidariteData = _getSolidariteData();
+      return _buildSolidariteSection(solidariteData);
+    } else if (productType.contains('epargne')) {
+      return _buildEpargneSection(_getSubscriptionDetails());
+    } else if (productType.contains('etude')) {
+      return _buildEtudeSection(_getSubscriptionDetails());
+    } else if (productType.contains('familis')) {
+      return _buildFamilisSection(_getSubscriptionDetails());
+    } else if (productType.contains('emprunteur')) {
+      return _buildFlexEmprunteurSection(_getSubscriptionDetails());
+    } else if (productType.contains('retraite')) {
+      return _buildRetraiteSection(_getSubscriptionDetails());
+    } else if (productType.contains('serenite')) {
+      return _buildSereniteSection(_getSubscriptionDetails());
+    } else {
+      return _buildDefaultProductSection(_getSubscriptionDetails());
+    }
+  }
+
+  Widget _buildSolidariteSection(Map<String, dynamic> data) {
+    developer.log('=== DONNÉES FINALES SOLIDARITÉ ===');
+    developer.log('Capital: ${data['capital']}');
+    developer.log('Prime: ${data['prime_totale']}');
+    developer.log('Conjoints: ${data['conjoints']}');
+    developer.log('Enfants: ${data['enfants']}');
+    developer.log('Ascendants: ${data['ascendants']}');
+    developer.log('Date effet: ${data['date_effet']}');
+    developer.log('Date échéance: ${data['date_echeance']}');
+    developer.log('Conjoints count: ${data['conjoints'].length}');
+    developer.log('Enfants count: ${data['enfants'].length}');
+    developer.log('Ascendants count: ${data['ascendants'].length}');
+
+    final capital = data['capital'] ?? 0;
+    final primeTotale = data['prime_totale'] ?? 0;
+    final periodicite = data['periodicite'] ?? 'Non définie';
+    final conjoints = data['conjoints'] ?? [];
+    final enfants = data['enfants'] ?? [];
+    final ascendants = data['ascendants'] ?? [];
+
+    return _buildRecapSection(
+      'Produit Souscrit',
+      Icons.people_outline,
+      const Color(0xFF10B981),
+      [
+        _buildCombinedRecapRow('Produit', 'CORIS SOLIDARITÉ', 'Périodicité', periodicite),
+        _buildCombinedRecapRow('Capital garanti', _formatMontant(capital), 'Prime totale', _formatMontant(primeTotale)),
+        
+        if (conjoints.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          _buildMembresSection('Conjoint(s)', Icons.people_outline, conjoints),
+        ],
+        
+        if (enfants.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          _buildMembresSection('Enfant(s)', Icons.child_care_outlined, enfants),
+        ],
+        
+        if (ascendants.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          _buildMembresSection('Ascendant(s)', Icons.elderly_outlined, ascendants),
+        ],
+
+        if (conjoints.isEmpty && enfants.isEmpty && ascendants.isEmpty) ...[
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFEF3F2),
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: const Color(0xFFFECDCA)),
+            ),
+            child: const Text(
+              'Aucun membre ajouté à cette souscription',
+              style: TextStyle(
+                color: Color(0xFFD92D20),
+                fontSize: 12,
+              ),
+            ),
+          ),
+        ],
+        
+        const SizedBox(height: 12),
+        _buildCombinedRecapRow(
+          'Date d\'effet', 
+          _formatDate(data['date_effet']),
+          'Date d\'échéance', 
+          _formatDate(data['date_echeance']),
+        ),
+      ], 
+    );
+  }
+
+  Widget _buildMembresSection(String titre, IconData icone, List<dynamic> membres) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Icon(icone, size: 16, color: const Color(0xFF002B6B)),
+            const SizedBox(width: 8),
+            Text(
+              titre,
+              style: const TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: Color(0xFF002B6B),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        ...membres.map((membre) => _buildMembreRecap(membre)),
+      ],
+    );
+  }
+
+  Widget _buildMembreRecap(dynamic membre) {
+    developer.log('=== CONSTRUCTION MEMBRE ===');
+    developer.log('Données membre: $membre');
+    developer.log('Type: ${membre.runtimeType}');
+
+    final nomPrenom = membre['nom_prenom'] ?? 'Non renseigné';
+    final dateNaissance = membre['date_naissance'] ?? membre['birthDate'] ?? membre['dateNaissance'];
+    
+    String lienParente = '';
+    if (membre.containsKey('lien_parente')) {
+      lienParente = membre['lien_parente'] ?? '';
+    } else {
+      lienParente = 'Membre assuré';
+    }
+
+    developer.log('Nom complet extrait: $nomPrenom');
+    developer.log('Date naissance: $dateNaissance');
+    developer.log('Lien parenté: $lienParente');
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      margin: const EdgeInsets.only(bottom: 8),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            nomPrenom,
+            style: const TextStyle(
+              fontWeight: FontWeight.w600,
+              color: Color(0xFF0F172A),
+            ),
+          ),
+          if (lienParente.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(
+              'Relation: $lienParente',
+              style: const TextStyle(
+                fontSize: 12,
+                color: Color(0xFF64748B),
+              ),
+            ),
+          ],
+          if (dateNaissance != null) ...[
+            const SizedBox(height: 4),
+            Text(
+              'Né(e) le: ${_formatDate(dateNaissance)}',
+              style: const TextStyle(
+                fontSize: 12,
+                color: Color(0xFF64748B),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildEpargneSection(Map<String, dynamic> data) {
+    return _buildRecapSection(
+      'Produit Souscrit',
+      Icons.savings_outlined,
+      const Color(0xFF10B981),
+      [
+        _buildRecapRow('Produit', 'CORIS ÉPARGNE BONUS'),
+        _buildRecapRow('Capital au terme', _formatMontant(data['capital'])),
+        _buildRecapRow('Prime mensuelle', _formatMontant(data['prime_mensuelle'])),
+        _buildRecapRow('Durée', '15 ans (180 mois)'),
+        _buildRecapRow('Date d\'effet', _formatDate(data['date_effet'])),
+        _buildRecapRow('Date de fin', _formatDate(data['date_fin'])),
+        _buildRecapRow('Bonus', _getBonusText(data)),
+      ],
+    );
+  }
+
+  String _getBonusText(Map<String, dynamic> data) {
+    final capital = data['capital'] ?? 0;
+    if (capital >= 6000000) return '+ 15% de bonus au terme';
+    if (capital >= 4000000) return '+ 10% de bonus au terme';
+    if (capital >= 2000000) return '+ 7% de bonus au terme';
+    return '+ 5% de bonus au terme';
+  }
+
+  Widget _buildEtudeSection(Map<String, dynamic> data) {
+    final mode = data['mode_souscription'] ?? 'Mode Prime';
+    final prime = data['prime_calculee'] ?? data['prime'];
+    final rente = data['rente_calculee'] ?? data['rente'];
+
+    return _buildRecapSection(
+      'Produit Souscrit',
+      Icons.school_outlined,
+      const Color(0xFF10B981),
+      [
+        _buildCombinedRecapRow('Produit', 'CORIS ÉTUDE', 'Mode', mode),
+        
+        if (mode == 'Mode Rente') ...[
+          _buildCombinedRecapRow('Rente au terme', _formatMontant(rente), 'Prime ${data['periodicite']}', _formatMontant(prime)),
+        ] else ...[
+          _buildCombinedRecapRow('Prime ${data['periodicite']}', _formatMontant(prime), 'Rente au terme', _formatMontant(rente)),
+        ],
+        
+        _buildCombinedRecapRow('Durée', '${data['duree_mois'] != null ? (data['duree_mois'] ~/ 12) : data['age_enfant']} ans', 'Périodicité', data['periodicite'] ?? 'Non définie'),
+        _buildCombinedRecapRow(
+          'Date d\'effet', 
+          _formatDate(data['date_effet']),
+          'Date d\'échéance', 
+          _formatDate(data['date_echeance'])
+        ),
+      ],
+    );
+  }
+
+  Widget _buildFamilisSection(Map<String, dynamic> data) {
+    final duree = data['duree'] ?? 'Non définie';
+    final capital = data['capital'] ?? 0;
+    final prime = data['prime'] ?? data['prime_calculee'] ?? 0;
+
+    return _buildRecapSection(
+      'Produit Souscrit',
+      Icons.family_restroom_outlined,
+      const Color(0xFF10B981),
+      [
+        _buildCombinedRecapRow('Produit', 'CORIS FAMILIS', 'Durée', '$duree années'),
+        _buildCombinedRecapRow(
+          'Prime ${data['periodicite'] == 'unique' ? 'unique' : 'annuelle'}', 
+          _formatMontant(prime), 
+          'Capital à garantir', 
+          _formatMontant(capital)
+        ),
+        _buildCombinedRecapRow(
+          'Date d\'effet', 
+          _formatDate(data['date_effet']), 
+          'Date d\'échéance', 
+          _formatDate(data['date_echeance'])
+        ),
+      ],
+    );
+  }
+
+  Widget _buildFlexEmprunteurSection(Map<String, dynamic> data) {
+    return _buildRecapSection(
+      'Produit Souscrit',
+      Icons.home_outlined,
+      const Color(0xFF10B981),
+      [
+        _buildCombinedRecapRow('Produit', 'FLEX EMPRUNTEUR', 'Type de prêt', data['type_pret'] ?? 'Non défini'),
+        _buildCombinedRecapRow('Capital à garantir', _formatMontant(data['capital']), 'Durée', '${data['duree']} ${data['duree_type']}'),
+        if (data['date_effet'] != null && data['date_echeance'] != null)
+          _buildCombinedRecapRow('Date d\'effet', _formatDate(data['date_effet']), 'Date d\'échéance', _formatDate(data['date_echeance'])),
+        if (data['date_effet'] != null && data['date_echeance'] == null)
+          _buildCombinedRecapRow('Date d\'effet', _formatDate(data['date_effet']), '', ''),
+        if (data['date_effet'] == null && data['date_echeance'] != null)
+          _buildCombinedRecapRow('Date d\'échéance', _formatDate(data['date_echeance']), '', ''),
+        _buildCombinedRecapRow('Prime annuelle estimée', _formatMontant(data['prime_annuelle']), '', ''),
+        if (data['garantie_prevoyance'] == true && data['garantie_perte_emploi'] == true)
+          _buildCombinedRecapRow('Garantie Prévoyance', _formatMontant(data['capital_prevoyance']), 'Garantie Perte d\'emploi', _formatMontant(data['capital_perte_emploi'])),
+        if (data['garantie_prevoyance'] == true && data['garantie_perte_emploi'] != true)
+          _buildCombinedRecapRow('Garantie Prévoyance', _formatMontant(data['capital_prevoyance']), '', ''),
+        if (data['garantie_prevoyance'] != true && data['garantie_perte_emploi'] == true)
+          _buildCombinedRecapRow('Garantie Perte d\'emploi', _formatMontant(data['capital_perte_emploi']), '', ''),
+      ],
+    );
+  }
+
+  Widget _buildRetraiteSection(Map<String, dynamic> data) {
+    final duree = data['duree'] ?? 'Non définie';
+    
+    return _buildRecapSection(
+      'Produit Souscrit',
+      Icons.savings_outlined,
+      const Color(0xFF10B981),
+      [
+        _buildCombinedRecapRow('Produit', 'CORIS RETRAITE', 'Prime ${data['periodicite']}', _formatMontant(data['prime'])),
+        _buildCombinedRecapRow('Capital au terme', _formatMontant(data['capital']), 'Durée du contrat', '$duree ${data['duree_type'] == 'années' ? 'ans' : 'mois'}'),
+        _buildCombinedRecapRow(
+          'Date d\'effet', 
+          _formatDate(data['date_effet']), 
+          'Date d\'échéance', 
+          _formatDate(data['date_echeance'])
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSereniteSection(Map<String, dynamic> data) {
+    final duree = data['duree'] ?? 'Non définie';
+    
+    return _buildRecapSection(
+      'Produit Souscrit',
+      Icons.health_and_safety_outlined,
+      const Color(0xFF10B981),
+      [
+        _buildCombinedRecapRow('Produit', 'CORIS SÉRÉNITÉ', 'Prime ${data['periodicite']}', _formatMontant(data['prime'])),
+        _buildCombinedRecapRow('Capital au terme', _formatMontant(data['capital']), 'Durée du contrat', '$duree ${data['duree_type'] == 'années' ? 'ans' : 'mois'}'),
+        _buildCombinedRecapRow(
+          'Date d\'effet', 
+          _formatDate(data['date_effet']), 
+          'Date d\'échéance', 
+          _formatDate(data['date_echeance'])
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDefaultProductSection(Map<String, dynamic> data) {
+    return _buildRecapSection(
+      'Produit Souscrit',
+      Icons.security_outlined,
+      const Color(0xFF10B981),
+      [
+        _buildRecapRow('Produit', _getBadgeText(_getProductType())),
+        _buildRecapRow('Statut', _subscriptionData?['statut'] ?? 'En attente'),
+        _buildRecapRow('Date de création', _formatDate(_subscriptionData?['date_creation'] ?? _subscriptionData?['created_at'])),
+        
+        if (data['capital'] != null)
+          _buildRecapRow('Capital', _formatMontant(data['capital'])),
+        
+        if (data['prime'] != null)
+          _buildRecapRow('Prime', _formatMontant(data['prime'])),
+        
+        if (data['duree'] != null)
+          _buildRecapRow('Durée', data['duree'].toString()),
+      ],
+    );
   }
 
   @override
   Widget build(BuildContext context) {
+    if (_isLoading) {
+      return _buildLoadingState();
+    }
+
+    if (_errorMessage.isNotEmpty) {
+      return _buildErrorState();
+    }
+
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
       body: CustomScrollView(
@@ -137,11 +635,91 @@ class _PropositionDetailPageState extends State<PropositionDetailPage>
     );
   }
 
+  Widget _buildLoadingState() {
+    return Scaffold(
+      backgroundColor: const Color(0xFFF8FAFC),
+      body: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            CircularProgressIndicator(
+              valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF002B6B)),
+            ),
+            const SizedBox(height: 16),
+            const Text(
+              "Chargement des détails...",
+              style: TextStyle(
+                fontSize: 16,
+                color: Color(0xFF64748B),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildErrorState() {
+    return Scaffold(
+      backgroundColor: const Color(0xFFF8FAFC),
+      appBar: AppBar(
+        title: const Text('Erreur'),
+        backgroundColor: const Color(0xFF002B6B),
+      ),
+      body: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(Icons.error_outline, size: 64, color: Colors.red),
+            const SizedBox(height: 16),
+            const Text(
+              "Erreur de chargement",
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.w600,
+                color: Color(0xFF334155),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 32),
+              child: Text(
+                _errorMessage,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 16,
+                  color: Color(0xFF64748B),
+                ),
+              ),
+            ),
+            const SizedBox(height: 24),
+            ElevatedButton(
+              onPressed: _loadSubscriptionData,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF002B6B),
+                foregroundColor: Colors.white,
+              ),
+              child: const Text('Réessayer'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildSliverAppBar() {
+    final badgeColor = _getBadgeColor(_getProductType());
+    
+    // CORRECTION: Utilisation de Color.alphaBlend au lieu de withOpacity
+    final badgeColorWithOpacity = Color.alphaBlend(
+      badgeColor.withAlpha((255 * 0.8).round()),
+      Colors.transparent,
+    );
+
     return SliverAppBar(
       expandedHeight: 120,
       pinned: true,
-      backgroundColor: _getBadgeColor(widget.subscription.produitNom),
+      backgroundColor: badgeColor,
       flexibleSpace: FlexibleSpaceBar(
         background: Container(
           decoration: BoxDecoration(
@@ -149,8 +727,8 @@ class _PropositionDetailPageState extends State<PropositionDetailPage>
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: [
-                _getBadgeColor(widget.subscription.produitNom),
-                _getBadgeColor(widget.subscription.produitNom).withOpacity(0.8),
+                badgeColor,
+                badgeColorWithOpacity,
               ],
             ),
           ),
@@ -168,11 +746,11 @@ class _PropositionDetailPageState extends State<PropositionDetailPage>
               ),
             ),
             Text(
-              _getBadgeText(widget.subscription.produitNom),
+              _getBadgeText(_getProductType()),
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w500,
-                color: Colors.white.withOpacity(0.9),
+                color: Colors.white,
               ),
             ),
           ],
@@ -182,10 +760,11 @@ class _PropositionDetailPageState extends State<PropositionDetailPage>
       leading: Container(
         margin: const EdgeInsets.all(8),
         decoration: BoxDecoration(
-          color: Colors.white.withOpacity(0.15),
+          // CORRECTION: Utilisation de couleurs prédéfinies avec opacité
+          color: const Color.fromRGBO(255, 255, 255, 0.15),
           borderRadius: BorderRadius.circular(10),
           border: Border.all(
-            color: Colors.white.withOpacity(0.2),
+            color: const Color.fromRGBO(255, 255, 255, 0.2),
             width: 1,
           ),
         ),
@@ -198,10 +777,11 @@ class _PropositionDetailPageState extends State<PropositionDetailPage>
         Container(
           margin: const EdgeInsets.only(right: 16, top: 8, bottom: 8),
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.15),
+            // CORRECTION: Utilisation de couleurs prédéfinies avec opacité
+            color: const Color.fromRGBO(255, 255, 255, 0.15),
             borderRadius: BorderRadius.circular(10),
             border: Border.all(
-              color: Colors.white.withOpacity(0.2),
+              color: const Color.fromRGBO(255, 255, 255, 0.2),
               width: 1,
             ),
           ),
@@ -220,121 +800,27 @@ class _PropositionDetailPageState extends State<PropositionDetailPage>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildSummaryCard(),
           const SizedBox(height: 16),
-          _buildDetailsCard(),
+          _buildUserInfoCard(),
+          const SizedBox(height: 16),
+          _buildProductSection(),
           const SizedBox(height: 16),
           _buildBeneficiariesCard(),
           const SizedBox(height: 16),
-          _buildDocumentsCard(),
-          const SizedBox(height: 100), // Espace pour le bottom bar
+          const SizedBox(height: 100),
         ],
       ),
     );
   }
 
-  Widget _buildSummaryCard() {
+  Widget _buildUserInfoCard() {
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF0F172A).withOpacity(0.04),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Container(
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(
-                    color: _getBadgeColor(widget.subscription.produitNom),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Icon(
-                    _getProductIcon(widget.subscription.produitNom),
-                    color: Colors.white,
-                    size: 24,
-                  ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        _getBadgeText(widget.subscription.produitNom),
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFF0F172A),
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        "Proposition créée le ${_formatDate(widget.subscription.dateCreation)}",
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: const Color(0xFF64748B),
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 20),
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF8FAFC),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.info_outline,
-                    color: _getBadgeColor(widget.subscription.produitNom),
-                    size: 20,
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      "Cette proposition nécessite votre validation et paiement pour être activée.",
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: const Color(0xFF475569),
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildDetailsCard() {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF0F172A).withOpacity(0.04),
+            color: const Color(0xFF0F172A).withAlpha(10),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -346,7 +832,7 @@ class _PropositionDetailPageState extends State<PropositionDetailPage>
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              "Détails de la proposition",
+              "Informations Personnelles",
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
@@ -354,43 +840,145 @@ class _PropositionDetailPageState extends State<PropositionDetailPage>
               ),
             ),
             const SizedBox(height: 16),
-            _buildDetailRow("Numéro", widget.propositionNumber),
-            _buildDetailRow("Type de produit", _getBadgeText(widget.subscription.produitNom)),
-            _buildDetailRow("Date de création", _formatDate(widget.subscription.dateCreation)),
-            _buildDetailRow("Statut", "En attente de paiement"),
-            _buildDetailRow("Validité", "30 jours à partir de la création"),
+            _buildCombinedRecapRow('Civilité', _userData?['civilite'] ?? 'Non renseigné', 'Nom', _userData?['nom'] ?? 'Non renseigné'),
+            _buildCombinedRecapRow('Prénom', _userData?['prenom'] ?? 'Non renseigné', 'Email', _userData?['email'] ?? 'Non renseigné'),
+            _buildCombinedRecapRow('Téléphone', _userData?['telephone'] ?? 'Non renseigné', 'Date de naissance', _formatDate(_userData?['date_naissance'])),
+            _buildCombinedRecapRow('Lieu de naissance', _userData?['lieu_naissance'] ?? 'Non renseigné', 'Adresse', _userData?['adresse'] ?? 'Non renseigné'),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildDetailRow(String label, String value) {
+  Widget _buildRecapSection(String title, IconData icon, Color color, List<Widget> children) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF0F172A).withAlpha(10),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(6),
+                decoration: BoxDecoration(
+                  // CORRECTION: Utilisation de withAlpha au lieu de withOpacity
+                  color: color.withAlpha(25),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Icon(icon, color: color, size: 18),
+              ),
+              const SizedBox(width: 10),
+              Text(
+                title,
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: color,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          ...children,
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRecapRow(String label, String value) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
-            flex: 2,
+          SizedBox(
+            width: 120,
             child: Text(
-              label,
+              '$label :',
               style: const TextStyle(
-                fontSize: 14,
                 fontWeight: FontWeight.w500,
                 color: Color(0xFF64748B),
+                fontSize: 14,
               ),
             ),
           ),
           Expanded(
-            flex: 3,
             child: Text(
               value,
               style: const TextStyle(
-                fontSize: 14,
                 fontWeight: FontWeight.w600,
                 color: Color(0xFF0F172A),
+                fontSize: 14,
               ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCombinedRecapRow(String label1, String value1, String label2, String value2) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '$label1 :',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w500,
+                    color: Color(0xFF64748B),
+                    fontSize: 14,
+                  ),
+                ),
+                Text(
+                  value1,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF0F172A),
+                    fontSize: 14,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '$label2 :',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w500,
+                    color: Color(0xFF64748B),
+                    fontSize: 14,
+                  ),
+                ),
+                Text(
+                  value2,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF0F172A),
+                    fontSize: 14,
+                  ),
+                ),
+              ],
             ),
           ),
         ],
@@ -399,13 +987,17 @@ class _PropositionDetailPageState extends State<PropositionDetailPage>
   }
 
   Widget _buildBeneficiariesCard() {
+    final subscriptionData = _getSubscriptionDetails();
+    final beneficiaire = subscriptionData['beneficiaire'];
+    final contactUrgence = subscriptionData['contact_urgence'];
+
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF0F172A).withOpacity(0.04),
+            color: const Color(0xFF0F172A).withAlpha(10),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -417,7 +1009,7 @@ class _PropositionDetailPageState extends State<PropositionDetailPage>
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              "Bénéficiaires",
+              "Bénéficiaires et Contacts",
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
@@ -425,103 +1017,51 @@ class _PropositionDetailPageState extends State<PropositionDetailPage>
               ),
             ),
             const SizedBox(height: 16),
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF8FAFC),
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(
-                  color: const Color(0xFFE2E8F0),
-                  width: 1,
+
+            if (beneficiaire != null) ...[
+              _buildContactItem(
+                "Bénéficiaire",
+                beneficiaire['nom'] ?? 'Non spécifié',
+                beneficiaire['lien_parente'] ?? 'Bénéficiaire',
+                beneficiaire['contact'],
+                Icons.person_outline,
+              ),
+              const SizedBox(height: 12),
+            ],
+
+            if (contactUrgence != null) ...[
+              _buildContactItem(
+                "Contact d'urgence",
+                contactUrgence['nom'] ?? 'Non spécifié',
+                contactUrgence['lien_parente'] ?? 'Contact',
+                contactUrgence['contact'],
+                Icons.contact_phone_outlined,
+              ),
+            ],
+
+            if (beneficiaire == null && contactUrgence == null) ...[
+              const Text(
+                "Aucun bénéficiaire ou contact spécifié",
+                style: TextStyle(
+                  fontSize: 14,
+                  color: Color(0xFF64748B),
                 ),
               ),
-              child: Row(
-                children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: _getBadgeColor(widget.subscription.produitNom).withOpacity(0.1),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Icon(
-                      Icons.person_outline,
-                      color: _getBadgeColor(widget.subscription.produitNom),
-                      size: 20,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  const Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          "Vous-même",
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                            color: Color(0xFF0F172A),
-                          ),
-                        ),
-                        Text(
-                          "Bénéficiaire principal",
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: Color(0xFF64748B),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            ],
           ],
         ),
       ),
     );
   }
 
-  Widget _buildDocumentsCard() {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF0F172A).withOpacity(0.04),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              "Documents",
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-                color: Color(0xFF0F172A),
-              ),
-            ),
-            const SizedBox(height: 16),
-            _buildDocumentItem("Conditions générales", "PDF - 2.5 MB", Icons.description),
-            _buildDocumentItem("Fiche d'information", "PDF - 1.2 MB", Icons.info),
-            _buildDocumentItem("Formulaire de souscription", "PDF - 0.8 MB", Icons.assignment),
-          ],
-        ),
-      ),
-    );
-  }
+  Widget _buildContactItem(String type, String nom, String relation, String? contact, IconData icon) {
+    final badgeColor = _getBadgeColor(_getProductType());
+    
+    // CORRECTION: Utilisation de withAlpha au lieu de withOpacity
+    final badgeColorWithAlpha = badgeColor.withAlpha(25);
 
-  Widget _buildDocumentItem(String title, String size, IconData icon) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: const Color(0xFFF8FAFC),
         borderRadius: BorderRadius.circular(8),
@@ -533,16 +1073,16 @@ class _PropositionDetailPageState extends State<PropositionDetailPage>
       child: Row(
         children: [
           Container(
-            width: 32,
-            height: 32,
+            width: 40,
+            height: 40,
             decoration: BoxDecoration(
-              color: const Color(0xFFEF4444).withOpacity(0.1),
-              borderRadius: BorderRadius.circular(6),
+              color: badgeColorWithAlpha,
+              borderRadius: BorderRadius.circular(20),
             ),
-            child: const Icon(
-              Icons.picture_as_pdf,
-              color: Color(0xFFEF4444),
-              size: 16,
+            child: Icon(
+              icon,
+              color: badgeColor,
+              size: 20,
             ),
           ),
           const SizedBox(width: 12),
@@ -551,29 +1091,43 @@ class _PropositionDetailPageState extends State<PropositionDetailPage>
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  title,
+                  type,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: Color(0xFF64748B),
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  nom,
                   style: const TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
                     color: Color(0xFF0F172A),
                   ),
                 ),
-                Text(
-                  size,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: Color(0xFF64748B),
+                if (relation.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    relation,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: Color(0xFF64748B),
+                    ),
                   ),
-                ),
+                ],
+                if (contact != null && contact.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    contact,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: Color(0xFF64748B),
+                    ),
+                  ),
+                ],
               ],
-            ),
-          ),
-          IconButton(
-            onPressed: () => _downloadDocument(title),
-            icon: const Icon(
-              Icons.download,
-              color: Color(0xFF64748B),
-              size: 20,
             ),
           ),
         ],
@@ -624,7 +1178,7 @@ class _PropositionDetailPageState extends State<PropositionDetailPage>
                 child: ElevatedButton(
                   onPressed: _acceptAndPay,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: _getBadgeColor(widget.subscription.produitNom),
+                    backgroundColor: _getBadgeColor(_getProductType()),
                     foregroundColor: Colors.white,
                     elevation: 0,
                     padding: const EdgeInsets.symmetric(vertical: 16),
@@ -650,21 +1204,10 @@ class _PropositionDetailPageState extends State<PropositionDetailPage>
 
   void _shareProposition() {
     HapticFeedback.lightImpact();
-    // Implémentation du partage
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         content: Text('Fonctionnalité de partage en cours de développement'),
         backgroundColor: Color(0xFF10B981),
-      ),
-    );
-  }
-
-  void _downloadDocument(String documentName) {
-    HapticFeedback.lightImpact();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Téléchargement de "$documentName" en cours...'),
-        backgroundColor: const Color(0xFF10B981),
       ),
     );
   }
@@ -692,7 +1235,10 @@ class _PropositionDetailPageState extends State<PropositionDetailPage>
                 ),
               );
             },
-            child: const Text('Refuser', style: TextStyle(color: Color(0xFFEF4444))),
+            style: TextButton.styleFrom(
+              foregroundColor: const Color(0xFFEF4444),
+            ),
+            child: const Text('Refuser'),
           ),
         ],
       ),
@@ -704,9 +1250,8 @@ class _PropositionDetailPageState extends State<PropositionDetailPage>
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: const Text('Redirection vers le processus de paiement...'),
-        backgroundColor: _getBadgeColor(widget.subscription.produitNom),
+        backgroundColor: _getBadgeColor(_getProductType()),
       ),
     );
-    // Ici, vous implémenteriez la redirection vers le système de paiement
   }
 }

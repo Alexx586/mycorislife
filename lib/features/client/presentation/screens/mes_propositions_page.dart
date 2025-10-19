@@ -2,15 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:mycorislife/services/subscription_service.dart';
 import 'package:mycorislife/models/subscription.dart';
-import 'package:mycorislife/features/client/presentation/screens/mes_propositions_page.dart';
-
-
+import 'package:mycorislife/features/client/presentation/screens/proposition_detail_page.dart';
 
 class PropositionsPage extends StatefulWidget {
-  const PropositionsPage({Key? key}) : super(key: key);
+  const PropositionsPage({super.key});
 
   @override
-  _PropositionsPageState createState() => _PropositionsPageState();
+  State<PropositionsPage> createState() => _PropositionsPageState();
 }
 
 class _PropositionsPageState extends State<PropositionsPage> with TickerProviderStateMixin {
@@ -47,12 +45,15 @@ class _PropositionsPageState extends State<PropositionsPage> with TickerProvider
   Future<void> _loadPropositions() async {
     try {
       final result = await _service.getPropositions();
+      if (!mounted) return;
+      
       setState(() {
         propositions = result;
         isLoading = false;
       });
       _animationController.forward();
     } catch (e) {
+      if (!mounted) return;
       setState(() => isLoading = false);
     }
   }
@@ -81,21 +82,25 @@ class _PropositionsPageState extends State<PropositionsPage> with TickerProvider
 
   Color _getBadgeColor(String produit) {
     if (produit.toLowerCase().contains('solidarite')) {
-      return const Color(0xFF002B6B); // Bleu Coris
+      return const Color(0xFF002B6B);
     } else if (produit.toLowerCase().contains('emprunteur')) {
-      return const Color(0xFFEF4444); // Rouge moderne
+      return const Color(0xFFEF4444);
     } else if (produit.toLowerCase().contains('etude')) {
-      return const Color(0xFF8B5CF6); // Violet moderne
+      return const Color(0xFF8B5CF6);
     } else if (produit.toLowerCase().contains('retraite')) {
-      return const Color(0xFF10B981); // Vert moderne
+      return const Color(0xFF10B981);
+    } else if (produit.toLowerCase().contains('serenite')) {
+      return const Color(0xFFF59E0B);
+    } else if (produit.toLowerCase().contains('familis')) {
+      return const Color(0xFFEC4899);
     } else {
-      return const Color(0xFF002B6B); // Bleu Coris par défaut
+      return const Color(0xFF002B6B); 
     }
   }
 
   LinearGradient _getBadgeGradient(String produit) {
-    Color primary = _getBadgeColor(produit);
-    Color secondary = Color.lerp(primary, Colors.white, 0.1)!;
+    final Color primary = _getBadgeColor(produit);
+    final Color secondary = Color.lerp(primary, Colors.white, 0.1)!;
     
     return LinearGradient(
       colors: [primary, secondary],
@@ -113,8 +118,12 @@ class _PropositionsPageState extends State<PropositionsPage> with TickerProvider
       return 'CORIS ÉTUDE';
     } else if (produit.toLowerCase().contains('retraite')) {
       return 'CORIS RETRAITE';
+    } else if (produit.toLowerCase().contains('serenite')) {
+      return 'CORIS SÉRÉNITÉ';
+    } else if (produit.toLowerCase().contains('familis')) {
+      return 'CORIS FAMILIS';
     } else {
-      return 'EPARGNE BONUS';
+      return 'ÉPARGNE BONUS';
     }
   }
 
@@ -127,6 +136,10 @@ class _PropositionsPageState extends State<PropositionsPage> with TickerProvider
       return Icons.school_outlined;
     } else if (produit.toLowerCase().contains('retraite')) {
       return Icons.savings_outlined;
+    } else if (produit.toLowerCase().contains('serenite')) {
+      return Icons.health_and_safety_outlined;
+    } else if (produit.toLowerCase().contains('familis')) {
+      return Icons.family_restroom_outlined;
     } else {
       return Icons.security_outlined;
     }
@@ -187,10 +200,10 @@ class _PropositionsPageState extends State<PropositionsPage> with TickerProvider
           ),
           Text(
             "${propositions.length} proposition${propositions.length > 1 ? 's' : ''}",
-            style: TextStyle(
+            style: const TextStyle(
               fontWeight: FontWeight.w400,
               fontSize: 13,
-              color: Colors.white.withOpacity(0.8),
+              color: Color(0xCCFFFFFF),
             ),
           ),
         ],
@@ -198,10 +211,10 @@ class _PropositionsPageState extends State<PropositionsPage> with TickerProvider
       leading: Container(
         margin: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: Colors.white.withOpacity(0.15),
+          color: const Color(0x26FFFFFF),
           borderRadius: BorderRadius.circular(10),
           border: Border.all(
-            color: Colors.white.withOpacity(0.2),
+            color: const Color(0x33FFFFFF),
             width: 1,
           ),
         ),
@@ -214,10 +227,10 @@ class _PropositionsPageState extends State<PropositionsPage> with TickerProvider
         Container(
           margin: const EdgeInsets.only(right: 16, top: 12, bottom: 12),
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.15),
+            color: const Color(0x26FFFFFF),
             borderRadius: BorderRadius.circular(10),
             border: Border.all(
-              color: Colors.white.withOpacity(0.2),
+              color: const Color(0x33FFFFFF),
               width: 1,
             ),
           ),
@@ -351,7 +364,7 @@ class _PropositionsPageState extends State<PropositionsPage> with TickerProvider
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
       child: ListView.builder(
-        padding: const EdgeInsets.only(top: 12, bottom: 16), // Ajout d'espace en haut
+        padding: const EdgeInsets.only(top: 12, bottom: 16),
         itemCount: filtered.length,
         itemBuilder: (context, index) {
           return AnimatedContainer(
@@ -372,7 +385,7 @@ class _PropositionsPageState extends State<PropositionsPage> with TickerProvider
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF0F172A).withOpacity(0.03),
+            color: const Color(0xFF0F172A).withAlpha(8),
             blurRadius: 6,
             offset: const Offset(0, 1),
           ),
@@ -428,7 +441,7 @@ class _PropositionsPageState extends State<PropositionsPage> with TickerProvider
                               vertical: 2,
                             ),
                             decoration: BoxDecoration(
-                              color: _getBadgeColor(subscription.produitNom).withOpacity(0.1),
+                              color: _getBadgeColor(subscription.produitNom).withAlpha(26),
                               borderRadius: BorderRadius.circular(4),
                             ),
                             child: Text(
@@ -470,10 +483,10 @@ class _PropositionsPageState extends State<PropositionsPage> with TickerProvider
                   ),
                   child: Row(
                     children: [
-                      Icon(
+                      const Icon(
                         Icons.calendar_today_outlined,
                         size: 14,
-                        color: const Color(0xFF64748B),
+                        color: Color(0xFF64748B),
                       ),
                       const SizedBox(width: 6),
                       Text(
@@ -518,28 +531,13 @@ class _PropositionsPageState extends State<PropositionsPage> with TickerProvider
   }
 
   void _handlePropositionTap(Subscription subscription) {
-    // Animation de feedback
-    HapticFeedback.lightImpact();
-    
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Row(
-          children: [
-            Icon(
-              _getProductIcon(subscription.produitNom),
-              color: Colors.white,
-              size: 20,
-            ),
-            const SizedBox(width: 12),
-            Text("Ouverture de: ${_getBadgeText(subscription.produitNom)}"),
-          ],
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => PropositionDetailPage(
+          subscriptionId: subscription.id,
+          propositionNumber: _getPropositionNumber(propositions.indexOf(subscription)),
         ),
-        backgroundColor: _getBadgeColor(subscription.produitNom),
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
-        duration: const Duration(seconds: 2),
       ),
     );
   }
@@ -549,14 +547,14 @@ class _PropositionsPageState extends State<PropositionsPage> with TickerProvider
     
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Row(
+        content: const Row(
           children: [
-            const Icon(
+            Icon(
               Icons.payment,
               color: Colors.white,
               size: 20,
             ),
-            const SizedBox(width: 12),
+            SizedBox(width: 12),
             Text("Redirection vers le paiement..."),
           ],
         ),
@@ -571,7 +569,15 @@ class _PropositionsPageState extends State<PropositionsPage> with TickerProvider
   }
 
   void _showFilterMenu() {
-    final filters = ['Tous', 'SOLIDARITÉ', 'EMPRUNTEUR', 'ÉTUDE', 'RETRAITE', 'ASSURANCE'];
+    final filters = [
+      'Tous', 
+      'CORIS SOLIDARITÉ', 
+      'FLEX EMPRUNTEUR', 
+      'CORIS ÉTUDE', 
+      'CORIS RETRAITE',
+      'CORIS SÉRÉNITÉ',
+      'CORIS FAMILIS'
+    ];
     
     showModalBottomSheet(
       context: context,

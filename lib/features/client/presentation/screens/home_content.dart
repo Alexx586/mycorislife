@@ -282,7 +282,7 @@ class _HomeContentState extends State<HomeContent> {
                     width: double.infinity,
                     child: OutlinedButton.icon(
                       onPressed: () {
-                        print('Bouton Souscription cliqué');
+                        
                         Navigator.pushNamed(context, '/souscription');
                       },
                       icon: const Icon(Icons.add_circle_outline, color: bleuCoris, size: 22),

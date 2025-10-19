@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 
 class HomeSouscriptionPage extends StatelessWidget {
-  HomeSouscriptionPage({Key? key}) : super(key: key);
+  const HomeSouscriptionPage({super.key}); // ✅ super parameter utilisé
 
   static const Color bleuCoris = Color(0xFF002B6B);
   static const Color rougeCoris = Color(0xFFE30613);
   static const Color blanc = Colors.white;
   static const Color ombrage = Colors.black;
 
-  final List<Map<String, dynamic>> produits = [
+  final List<Map<String, dynamic>> produits = const [
     {
       'image': 'assets/images/retraitee.png',
       'title': 'CORIS RETRAITE',
@@ -61,19 +61,11 @@ class HomeSouscriptionPage extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              // Carte header bleue
               _buildHeader(),
-
               const SizedBox(height: 20),
-
-              // Section produits (même style que ProduitsPage)
               _buildProductsSection(context),
-
               const SizedBox(height: 30),
-
-              // Section assistance (même style que ProduitsPage)
               _buildAssistanceSection(),
-
               const SizedBox(height: 30),
             ],
           ),
@@ -125,19 +117,19 @@ class HomeSouscriptionPage extends StatelessWidget {
             end: Alignment.bottomRight,
             colors: [
               bleuCoris,
-              bleuCoris.withOpacity(0.8),
+              bleuCoris.withValues(alpha: 0.8), // ✅ remplacé
             ],
           ),
           borderRadius: BorderRadius.circular(16),
           boxShadow: [
             BoxShadow(
-              color: bleuCoris.withOpacity(0.25),
+              color: bleuCoris.withValues(alpha: 0.25), // ✅ remplacé
               spreadRadius: 0,
               blurRadius: 15,
               offset: const Offset(0, 6),
             ),
             BoxShadow(
-              color: ombrage.withOpacity(0.05),
+              color: ombrage.withValues(alpha: 0.05), // ✅ remplacé
               spreadRadius: 0,
               blurRadius: 30,
               offset: const Offset(0, 12),
@@ -149,10 +141,10 @@ class HomeSouscriptionPage extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: blanc.withOpacity(0.15),
+                color: blanc.withValues(alpha: 0.15), // ✅ remplacé
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(
-                  color: blanc.withOpacity(0.2),
+                  color: blanc.withValues(alpha: 0.2), // ✅ remplacé
                   width: 1,
                 ),
               ),
@@ -163,7 +155,7 @@ class HomeSouscriptionPage extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 14),
-            Text(
+            const Text(
               'Solutions d\'assurance sur mesure',
               style: TextStyle(
                 color: blanc,
@@ -177,7 +169,7 @@ class HomeSouscriptionPage extends StatelessWidget {
               'Découvrez nos produits conçus pour répondre à vos besoins\net protéger votre avenir',
               textAlign: TextAlign.center,
               style: TextStyle(
-                color: blanc.withOpacity(0.9),
+                color: blanc.withValues(alpha: 0.9), // ✅ remplacé
                 fontSize: 12,
                 fontWeight: FontWeight.w400,
                 height: 1.3,
@@ -217,7 +209,7 @@ class HomeSouscriptionPage extends StatelessWidget {
                 borderRadius: BorderRadius.circular(12),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.05),
+                    color: Colors.black.withValues(alpha: 0.05), // ✅ remplacé
                     blurRadius: 4,
                     offset: const Offset(0, 2),
                   ),
@@ -271,24 +263,24 @@ class HomeSouscriptionPage extends StatelessWidget {
             colors: [
               Colors.white,
               Colors.grey[50]!,
-              Colors.grey[100]!.withOpacity(0.8),
+              Colors.grey[100]!.withValues(alpha: 0.8), // ✅ remplacé
             ],
             stops: const [0.0, 0.5, 1.0],
           ),
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: rougeCoris.withOpacity(0.15),
+            color: rougeCoris.withValues(alpha: 0.15), // ✅ remplacé
             width: 1.5,
           ),
           boxShadow: [
             BoxShadow(
-              color: rougeCoris.withOpacity(0.08),
+              color: rougeCoris.withValues(alpha: 0.08), // ✅ remplacé
               spreadRadius: 0,
               blurRadius: 12,
               offset: const Offset(0, 4),
             ),
             BoxShadow(
-              color: Colors.black.withOpacity(0.03),
+              color: Colors.black.withValues(alpha: 0.03), // ✅ remplacé
               spreadRadius: 0,
               blurRadius: 20,
               offset: const Offset(0, 8),
@@ -304,13 +296,13 @@ class HomeSouscriptionPage extends StatelessWidget {
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                   colors: [
-                    rougeCoris.withOpacity(0.1),
-                    rougeCoris.withOpacity(0.05),
+                    rougeCoris.withValues(alpha: 0.1), // ✅ remplacé
+                    rougeCoris.withValues(alpha: 0.05), // ✅ remplacé
                   ],
                 ),
                 borderRadius: BorderRadius.circular(10),
                 border: Border.all(
-                  color: rougeCoris.withOpacity(0.2),
+                  color: rougeCoris.withValues(alpha: 0.2), // ✅ remplacé
                   width: 1,
                 ),
               ),
@@ -352,13 +344,13 @@ class HomeSouscriptionPage extends StatelessWidget {
                   end: Alignment.bottomRight,
                   colors: [
                     rougeCoris,
-                    rougeCoris.withOpacity(0.8),
+                    rougeCoris.withValues(alpha: 0.8), // ✅ remplacé
                   ],
                 ),
                 shape: BoxShape.circle,
                 boxShadow: [
                   BoxShadow(
-                    color: rougeCoris.withOpacity(0.2),
+                    color: rougeCoris.withValues(alpha: 0.2), // ✅ remplacé
                     blurRadius: 8,
                     offset: const Offset(0, 3),
                   ),

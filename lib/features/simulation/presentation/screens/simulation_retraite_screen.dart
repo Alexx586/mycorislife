@@ -21,7 +21,6 @@ class _CorisRetraiteScreenState extends State<CorisRetraiteScreen> {
   static const Color bleuCoris = Color(0xFF002B6B);
   static const Color rougeCoris = Color(0xFFE30613);
   static const Color vertCoris = Color(0xFF00A650);
-  static const Color bleuClair = Color(0xFFE8F4FD);
   static const Color grisClairBg = Color(0xFFF8FAFB);
 
   // Tableau tarifaire (à insérer manuellement)
@@ -88,7 +87,6 @@ class _CorisRetraiteScreenState extends State<CorisRetraiteScreen> {
     );
   }
 
-  // Formater l'entrée du montant avec séparateurs de milliers
   void _formatMontantInput() {
     final text = _valeurController.text.replaceAll(' ', '');
     if (text.isNotEmpty) {
@@ -111,91 +109,6 @@ class _CorisRetraiteScreenState extends State<CorisRetraiteScreen> {
       result = null;
       resultLabel = '';
     });
-  }
-
-  void _showSubscriptionDialog() {
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (BuildContext context) {
-        return Dialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-          ),
-          elevation: 16,
-          child: Container(
-            constraints: BoxConstraints(
-              maxWidth: MediaQuery.of(context).size.width * 0.9,
-            ),
-            padding: const EdgeInsets.all(28),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(20),
-              color: Colors.white,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: vertCoris.withOpacity(0.1),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    Icons.check_circle,
-                    size: 48,
-                    color: vertCoris,
-                  ),
-                ),
-                const SizedBox(height: 24),
-                const Text(
-                  'Demande de souscription',
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF002B6B),
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 16),
-                const Text(
-                  'Votre demande a été enregistrée. Un conseiller Coris vous contactera prochainement.',
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: Colors.black87,
-                    height: 1.5,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 28),
-                SizedBox(
-                  width: double.infinity,
-                  height: 48,
-                  child: ElevatedButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF002B6B),
-                      foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      elevation: 4,
-                    ),
-                    child: const Text(
-                      'Fermer',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
   }
 
   void _showProfessionalDialog({
@@ -229,7 +142,7 @@ class _CorisRetraiteScreenState extends State<CorisRetraiteScreen> {
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: backgroundColor.withOpacity(0.1),
+                    color: Color.alphaBlend(backgroundColor.withAlpha(25), Colors.white),
                     shape: BoxShape.circle,
                   ),
                   child: Icon(
@@ -346,10 +259,7 @@ class _CorisRetraiteScreenState extends State<CorisRetraiteScreen> {
       return -1;
     }
 
-    // Récupérer la prime pour 1 million
     double primePour1Million = premiumValues[duration]![periodicity]!.toDouble();
-    
-    // Calculer la prime avec règle de trois
     double calculatedPremium = (desiredCapital * primePour1Million) / 1000000;
     
     return calculatedPremium;
@@ -373,10 +283,7 @@ class _CorisRetraiteScreenState extends State<CorisRetraiteScreen> {
       return -1;
     }
     
-    // Récupérer la prime pour 1 million
     double primePour1Million = premiumValues[duration]![periodicity]!.toDouble();
-    
-    // Calculer le capital avec règle de trois
     double calculatedCapital = (paidPremium * 1000000) / primePour1Million;
     
     return calculatedCapital;
@@ -429,11 +336,11 @@ class _CorisRetraiteScreenState extends State<CorisRetraiteScreen> {
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [bleuCoris, bleuCoris.withOpacity(0.8)],
+          colors: [bleuCoris, Color.lerp(bleuCoris, Colors.black, 0.2)!],
         ),
         boxShadow: [
           BoxShadow(
-            color: bleuCoris.withOpacity(0.3),
+            color: Color.fromRGBO(0, 43, 107, 0.3),
             blurRadius: 15,
             offset: const Offset(0, 8),
           ),
@@ -480,7 +387,6 @@ class _CorisRetraiteScreenState extends State<CorisRetraiteScreen> {
               padding: const EdgeInsets.all(20),
               child: Column(
                 children: [
-                  // Carte principale de simulation
                   Container(
                     width: double.infinity,
                     decoration: BoxDecoration(
@@ -488,7 +394,7 @@ class _CorisRetraiteScreenState extends State<CorisRetraiteScreen> {
                       borderRadius: BorderRadius.circular(16),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withOpacity(0.1),
+                          color: Color.fromRGBO(0, 0, 0, 0.1),
                           blurRadius: 12,
                           offset: const Offset(0, 6),
                         ),
@@ -499,13 +405,12 @@ class _CorisRetraiteScreenState extends State<CorisRetraiteScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          // En-tête avec icône et titre
                           Row(
                             children: [
                               Container(
                                 padding: const EdgeInsets.all(8),
                                 decoration: BoxDecoration(
-                                  color: bleuCoris.withOpacity(0.1),
+                                  color: Color.fromRGBO(0, 43, 107, 0.1),
                                   borderRadius: BorderRadius.circular(10),
                                 ),
                                 child: Icon(Icons.settings, color: bleuCoris, size: 22),
@@ -523,23 +428,18 @@ class _CorisRetraiteScreenState extends State<CorisRetraiteScreen> {
                           ),
                           const SizedBox(height: 20),
                           
-                          // Sélecteur de type de simulation
                           _buildSimulationTypeDropdown(),
                           const SizedBox(height: 16),
                           
-                          // Champ pour la durée
                           _buildDureeField(),
                           const SizedBox(height: 16),
                           
-                          // Sélecteur de périodicité
                           _buildPeriodiciteDropdown(),
                           const SizedBox(height: 16),
                           
-                          // Champ pour le montant avec formatage
                           _buildMontantField(),
                           const SizedBox(height: 20),
                           
-                          // Bouton de simulation
                           SizedBox(
                             width: double.infinity,
                             height: 50,
@@ -585,7 +485,6 @@ class _CorisRetraiteScreenState extends State<CorisRetraiteScreen> {
                   
                   const SizedBox(height: 20),
                   
-                  // Carte de résultat
                   if (result != null) _buildResultCard(),
                 ],
               ),
@@ -603,7 +502,7 @@ class _CorisRetraiteScreenState extends State<CorisRetraiteScreen> {
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.1),
+            color: Color.fromRGBO(0, 0, 0, 0.1),
             blurRadius: 10,
             offset: const Offset(0, 5),
           ),
@@ -645,7 +544,7 @@ class _CorisRetraiteScreenState extends State<CorisRetraiteScreen> {
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.1),
+            color: Color.fromRGBO(0, 0, 0, 0.1),
             blurRadius: 10,
             offset: const Offset(0, 5),
           ),
@@ -709,10 +608,10 @@ class _CorisRetraiteScreenState extends State<CorisRetraiteScreen> {
             contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
             hintText: 'Entre 5 et 50 ans',
             hintStyle: const TextStyle(fontSize: 14),
-            prefixIcon: Icon(Icons.schedule, size: 20, color: bleuCoris.withOpacity(0.7)),
+            prefixIcon: Icon(Icons.schedule, size: 20, color: Color.fromRGBO(0, 43, 107, 0.7)),
             suffixText: 'ans',
             filled: true,
-            fillColor: bleuClair.withOpacity(0.3),
+            fillColor: Color.fromRGBO(232, 244, 253, 0.3),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
               borderSide: BorderSide.none,
@@ -749,10 +648,10 @@ class _CorisRetraiteScreenState extends State<CorisRetraiteScreen> {
             contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
             hintText: currentHint,
             hintStyle: const TextStyle(fontSize: 14),
-            prefixIcon: Icon(Icons.monetization_on, size: 20, color: bleuCoris.withOpacity(0.7)),
+            prefixIcon: Icon(Icons.monetization_on, size: 20, color: Color.fromRGBO(0, 43, 107, 0.7)),
             suffixText: 'FCFA',
             filled: true,
-            fillColor: bleuClair.withOpacity(0.3),
+            fillColor: Color.fromRGBO(232, 244, 253, 0.3),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
               borderSide: BorderSide.none,
@@ -775,12 +674,12 @@ class _CorisRetraiteScreenState extends State<CorisRetraiteScreen> {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            vertCoris.withOpacity(0.1),
+            Color.fromRGBO(0, 166, 80, 0.1),
             Colors.white,
           ],
         ),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: vertCoris.withOpacity(0.2), width: 1),
+        border: Border.all(color: Color.fromRGBO(0, 166, 80, 0.2), width: 1),
       ),
       child: Padding(
         padding: const EdgeInsets.all(20),
@@ -791,7 +690,7 @@ class _CorisRetraiteScreenState extends State<CorisRetraiteScreen> {
                 Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: vertCoris.withOpacity(0.1),
+                    color: Color.fromRGBO(0, 166, 80, 0.1),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Icon(Icons.monetization_on, color: vertCoris, size: 22),
@@ -833,7 +732,7 @@ class _CorisRetraiteScreenState extends State<CorisRetraiteScreen> {
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: vertCoris.withOpacity(0.1)),
+                border: Border.all(color: Color.fromRGBO(0, 166, 80, 0.1)),
               ),
               child: Text(
                 '${_formatNumber(result!)} FCFA',
@@ -847,47 +746,46 @@ class _CorisRetraiteScreenState extends State<CorisRetraiteScreen> {
             ),
             const SizedBox(height: 16),
             SizedBox(
-  width: double.infinity,
-  height: 48,
-  child: ElevatedButton(
-    onPressed: () {
-      // Navigation vers la page de souscription avec les données
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (context) => SouscriptionRetraitePage(
-            simulationData: {
-              'type': selectedOption,
-              'duree': int.parse(_dureeController.text),
-              'periodicite': selectedPeriodicite,
-              'capital': selectedOption == 'capital' 
-                  ? double.parse(_valeurController.text.replaceAll(' ', ''))
-                  : result!,
-              'prime': selectedOption == 'prime'
-                  ? double.parse(_valeurController.text.replaceAll(' ', ''))
-                  : result!,
-            },
-          ),
-        ),
-      );
-    },
-    style: ElevatedButton.styleFrom(
-      backgroundColor: vertCoris,
-      foregroundColor: Colors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-      ),
-      elevation: 4,
-    ),
-    child: const Text(
-      "Souscrire",
-      style: TextStyle(
-        fontSize: 16,
-        fontWeight: FontWeight.w600,
-      ),
-    ),
-  ),
-),
+              width: double.infinity,
+              height: 48,
+              child: ElevatedButton(
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => SouscriptionRetraitePage(
+                        simulationData: {
+                          'type': selectedOption,
+                          'duree': int.parse(_dureeController.text),
+                          'periodicite': selectedPeriodicite,
+                          'capital': selectedOption == 'capital' 
+                              ? double.parse(_valeurController.text.replaceAll(' ', ''))
+                              : result!,
+                          'prime': selectedOption == 'prime'
+                              ? double.parse(_valeurController.text.replaceAll(' ', ''))
+                              : result!,
+                        },
+                      ),
+                    ),
+                  );
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: vertCoris,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  elevation: 4,
+                ),
+                child: const Text(
+                  "Souscrire",
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
           ],
         ),
       ),

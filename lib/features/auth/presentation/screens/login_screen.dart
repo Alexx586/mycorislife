@@ -88,54 +88,52 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
   }
 
   Future<void> _login() async {
-  if (!_formKey.currentState!.validate()) return;
+    if (!_formKey.currentState!.validate()) return;
 
-  setState(() => isLoading = true);
-  await _saveCredentials();
+    setState(() => isLoading = true);
+    await _saveCredentials();
 
-  try {
-    final result = await AuthService.login(
-      emailController.text.trim(),
-      passwordController.text,
-    );
+    try {
+      final result = await AuthService.login(
+        emailController.text.trim(),
+        passwordController.text,
+      );
 
-    if (!mounted) return;
+      if (!mounted) return;
 
-    
-    if (result['success'] == true) {
-      final user = result['user'];
-      final role = user['role'] ?? 'client'; 
+      if (result['success'] == true) {
+        final user = result['user'];
+        final role = user['role'] ?? 'client'; 
 
-      // Redirection basée sur le rôle
-      final route = _getRouteForRole(role);
-      Navigator.pushReplacementNamed(context, route);
-      _showSuccessSnackbar();
-    } else {
-      _showErrorSnackbar(result['message'] ?? 'Erreur de connexion');
-    }
-  } catch (e) {
-    if (mounted) {
-      _showErrorSnackbar('Erreur réseau: ${e.toString()}');
-    }
-  } finally {
-    if (mounted) {
-      setState(() => isLoading = false);
+        // Redirection basée sur le rôle
+        final route = _getRouteForRole(role);
+        Navigator.pushReplacementNamed(context, route);
+        _showSuccessSnackbar();
+      } else {
+        _showErrorSnackbar(result['message'] ?? 'Erreur de connexion');
+      }
+    } catch (e) {
+      if (mounted) {
+        _showErrorSnackbar('Erreur réseau: ${e.toString()}');
+      }
+    } finally {
+      if (mounted) {
+        setState(() => isLoading = false);
+      }
     }
   }
-}
 
-
-String _getRouteForRole(String role) {
-  switch (role.toLowerCase()) {
-    case 'admin':
-      return '/adminDashboard';
-    case 'commercial':
-      return '/commercial_home';
-    case 'client':
-    default:
-      return '/client_home';
+  String _getRouteForRole(String role) {
+    switch (role.toLowerCase()) {
+      case 'admin':
+        return '/adminDashboard';
+      case 'commercial':
+        return '/commercial_home';
+      case 'client':
+      default:
+        return '/client_home';
+    }
   }
-}
 
   void _showSuccessSnackbar() {
     ScaffoldMessenger.of(context).showSnackBar(
@@ -177,7 +175,7 @@ String _getRouteForRole(String role) {
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -207,7 +205,7 @@ String _getRouteForRole(String role) {
             margin: const EdgeInsets.all(12),
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: bleuCoris.withOpacity(0.1),
+              color: bleuCoris.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(8),
             ),
             child: Icon(prefixIcon, color: bleuCoris, size: 20),
@@ -216,7 +214,7 @@ String _getRouteForRole(String role) {
               ? IconButton(
                   icon: Icon(
                     passwordVisible ? Icons.visibility_off_rounded : Icons.visibility_rounded,
-                    color: bleuCoris.withOpacity(0.7),
+                    color: bleuCoris.withValues(alpha: 0.7),
                   ),
                   onPressed: () => setState(() => passwordVisible = !passwordVisible),
                 )
@@ -259,9 +257,9 @@ String _getRouteForRole(String role) {
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: [
-              bleuCoris.withOpacity(0.05),
+              bleuCoris.withValues(alpha: 0.05),
               Colors.white,
-              bleuCoris.withOpacity(0.08),
+              bleuCoris.withValues(alpha: 0.08),
             ],
             stops: const [0.0, 0.5, 1.0],
           ),
@@ -428,7 +426,7 @@ String _getRouteForRole(String role) {
                                   borderRadius: BorderRadius.circular(16),
                                 ),
                                 elevation: 8,
-                                shadowColor: bleuCoris.withOpacity(0.4),
+                                shadowColor: bleuCoris.withValues(alpha: 0.4),
                               ),
                               child: isLoading
                                   ? const SizedBox(

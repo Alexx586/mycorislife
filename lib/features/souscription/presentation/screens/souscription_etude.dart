@@ -229,7 +229,7 @@ final List<Map<String, String>> _indicatifOptions = [
     },
 
   };
-  final storage = const FlutterSecureStorage();
+   final storage = const FlutterSecureStorage();
 
   // Nouvelles variables ajoutées
   int? _calculatedAgeParent;  // Âge calculé à partir de la BD si widget.ageParent est null
@@ -297,7 +297,7 @@ final List<Map<String, String>> _indicatifOptions = [
       }
       throw Exception('Erreur serveur: ${response.statusCode}');
     } catch (e) {
-      throw e;
+      rethrow; // Correction: utiliser rethrow au lieu de throw
     }
   }
 
@@ -422,6 +422,7 @@ final List<Map<String, String>> _indicatifOptions = [
       (Match m) => '${m[1]} ',
     );
   }
+
 Future<void> _pickDocument() async {
   try {
     FilePickerResult? result = await FilePicker.platform.pickFiles(
@@ -494,6 +495,7 @@ Future<void> _pickDocument() async {
       return {};
     }
   }
+
 void _showErrorSnackBar(String message) {
   ScaffoldMessenger.of(context).showSnackBar(
     SnackBar(
@@ -634,8 +636,6 @@ bool _validateStep2() {
   return true;
 }
 
-
-
 void _showSuccessSnackBar(String message) {
   ScaffoldMessenger.of(context).showSnackBar(
     SnackBar(
@@ -685,34 +685,24 @@ void _showSuccessSnackBar(String message) {
 }
 
   void _showPaymentOptions() async {
-    try {
-      await _saveSubscriptionData();
-      if (!mounted) return;
-    } catch (e) {
-      if (mounted) {
-        _showErrorSnackBar('Erreur lors de la sauvegarde: $e');
-      }
-      return;
-    }
-    if (mounted) {
-      showModalBottomSheet(
-        context: context,
-        isScrollControlled: true,
-        backgroundColor: Colors.transparent,
-        builder: (context) => _PaymentBottomSheet(
-          onPayNow: (paymentMethod) {
-            Navigator.pop(context);
-            _processPayment(paymentMethod);
-          },
-          onPayLater: () {
-            Navigator.pop(context);
-            _saveAsProposition();
-          },
-        ),
-      );
-    }
-  }
-Future<void> _saveSubscriptionData() async {
+  showModalBottomSheet(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
+    builder: (context) => _PaymentBottomSheet(
+      onPayNow: (paymentMethod) {
+        Navigator.pop(context);
+        _processPayment(paymentMethod);
+      },
+      onPayLater: () {
+        Navigator.pop(context);
+        _saveAsProposition();
+      },
+    ),
+  );
+}
+
+Future<int> _saveSubscriptionData() async {
   try {
     final subscriptionService = SubscriptionService();
     
@@ -742,7 +732,6 @@ Future<void> _saveSubscriptionData() async {
       'date_effet': _dateEffetContrat?.toIso8601String(),
       'date_echeance': _dateEcheanceContrat?.toIso8601String(),
       'piece_identite': _pieceIdentite?.path.split('/').last ?? '',
-      'status': 'proposition',
       'age_enfant': ageEnfant,
       'age_souscripteur': _calculatedAgeParent,
     };
@@ -754,27 +743,89 @@ Future<void> _saveSubscriptionData() async {
       throw Exception(responseData['message'] ?? 'Erreur lors de la sauvegarde');
     }
     
+    // RETOURNEZ l'ID de la souscription créée
+    return responseData['data']['id'];
     
   } catch (e) {
-    rethrow;
+    rethrow; // Correction: utiliser rethrow au lieu de throw
   }
 }
 
-  void _processPayment(String paymentMethod) {
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (context) => _LoadingDialog(paymentMethod: paymentMethod),
+Future<void> _updatePaymentStatus(int subscriptionId, bool paymentSuccess, {String? paymentMethod}) async {
+  try {
+    final subscriptionService = SubscriptionService();
+    final response = await subscriptionService.updatePaymentStatus(
+      subscriptionId, 
+      paymentSuccess,
+      paymentMethod: paymentMethod,
     );
-    Future.delayed(Duration(seconds: 3), () {
-      Navigator.pop(context);
-      _showSuccessDialog(true);
-    });
+    
+    final responseData = jsonDecode(response.body);
+    
+    if (response.statusCode != 200 || !responseData['success']) {
+      throw Exception(responseData['message'] ?? 'Erreur lors de la mise à jour du statut');
+    }
+    
+    debugPrint('Statut mis à jour: ${paymentSuccess ? 'contrat' : 'proposition'}');
+    
+  } catch (e) {
+    debugPrint('Erreur mise à jour statut: $e');
+    rethrow; // Correction: utiliser rethrow au lieu de throw
   }
+}
 
-  void _saveAsProposition() {
-    _showSuccessDialog(false);
+Future<bool> _simulatePayment(String paymentMethod) async {
+  // Simulation d'un délai de paiement
+  await Future.delayed(const Duration(seconds: 2));
+  
+  // Pour la démo, retournez true pour succès, false pour échec
+  return true; // Changez en false pour tester l'échec
+}
+
+void _processPayment(String paymentMethod) async {
+  showDialog(
+    context: context,
+    barrierDismissible: false,
+    builder: (context) => _LoadingDialog(paymentMethod: paymentMethod),
+  );
+ 
+  try {
+    // ÉTAPE 1: Sauvegarder la souscription (statut: 'proposition' par défaut)
+    final subscriptionId = await _saveSubscriptionData();
+    
+    // ÉTAPE 2: Simuler le paiement
+    final paymentSuccess = await _simulatePayment(paymentMethod);
+    
+    // ÉTAPE 3: Mettre à jour le statut selon le résultat du paiement
+    await _updatePaymentStatus(subscriptionId, paymentSuccess, paymentMethod: paymentMethod);
+    
+    if (mounted) {
+    Navigator.pop(context);
+  } 
+    
+    if (paymentSuccess) {
+      _showSuccessDialog(true); 
+    } else {
+      _showErrorSnackBar('Paiement échoué. Votre proposition a été sauvegardée.');
+    }
+    
+  } catch (e) {
+    if (mounted) {
+    Navigator.pop(context);
   }
+    _showErrorSnackBar('Erreur lors du traitement: $e');
+  }
+}
+  
+  void _saveAsProposition() async {
+  try {
+    // Sauvegarde avec statut 'proposition' par défaut
+     await _saveSubscriptionData();
+    _showSuccessDialog(false);
+  } catch (e) {
+    _showErrorSnackBar('Erreur lors de la sauvegarde: $e');
+  }
+}
 
   void _showSuccessDialog(bool isPaid) {
     showDialog(
@@ -994,7 +1045,7 @@ Future<void> _saveSubscriptionData() async {
                           Text(
                             'Préparez l\'avenir éducatif de vos enfants',
                             style: TextStyle(
-                              color: blanc.withAlpha((0.9 * 255).round()),
+                              color: blanc.withAlpha(230), // .withOpacity(0.9) remplacé
                               fontSize: 14,
                               fontWeight: FontWeight.w400,
                             ),
@@ -1047,7 +1098,7 @@ Future<void> _saveSubscriptionData() async {
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withAlpha((0.03 * 255).round()),
+            color: Colors.black.withAlpha(8), // .withOpacity(0.03) remplacé
             blurRadius: 8,
             offset: Offset(0, 2),
           ),
@@ -1067,7 +1118,7 @@ Future<void> _saveSubscriptionData() async {
                       shape: BoxShape.circle,
                       boxShadow: i <= _currentStep ? [
                         BoxShadow(
-                          color: bleuCoris.withAlpha((0.2 * 255).round()),
+                          color: bleuCoris.withAlpha(51), // .withOpacity(0.2) remplacé
                           blurRadius: 4,
                           offset: Offset(0, 1),
                         ),
@@ -1130,7 +1181,7 @@ Future<void> _saveSubscriptionData() async {
                         borderRadius: BorderRadius.circular(12),
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withAlpha((0.04 * 255).round()),
+                            color: Colors.black.withAlpha(10), // .withOpacity(0.04) remplacé
                             blurRadius: 8,
                             offset: Offset(0, 4),
                           ),
@@ -1141,7 +1192,6 @@ Future<void> _saveSubscriptionData() async {
                         children: [
                           Row(
                             children: [
-
                               const SizedBox(width: 10),
                               Expanded(
                                 child: Text(
@@ -1180,7 +1230,7 @@ Future<void> _saveSubscriptionData() async {
                             Container(
                               padding: EdgeInsets.all(12),
                               decoration: BoxDecoration(
-                                color: vertSucces.withAlpha((0.1 * 255).round()),
+                                color: vertSucces.withAlpha(26), // .withOpacity(0.1) remplacé
                                 borderRadius: BorderRadius.circular(10),
                               ),
                               child: Column(
@@ -1213,7 +1263,7 @@ Future<void> _saveSubscriptionData() async {
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withAlpha((0.1 * 255).round()),
+            color: Colors.black.withAlpha(26), // .withOpacity(0.1) remplacé
             blurRadius: 10,
             offset: const Offset(0, 5),
           ),
@@ -1225,7 +1275,6 @@ Future<void> _saveSubscriptionData() async {
           value: _selectedMode,
           decoration: const InputDecoration(
             border: InputBorder.none,
-            
             labelText: 'Quel montant souhaitez-vous saisir ?',
           ),
           items: const [
@@ -1252,15 +1301,15 @@ Future<void> _saveSubscriptionData() async {
   }
 
   Widget _buildSubsectionTitle(String title) {
-  return Text(
-    title,
-    style: TextStyle(
-      fontWeight: FontWeight.w600,
-      color: bleuCoris,
-      fontSize: 14,
-    ),
-  );
-}
+    return Text(
+      title,
+      style: TextStyle(
+        fontWeight: FontWeight.w600,
+        color: bleuCoris,
+        fontSize: 14,
+      ),
+    );
+  }
 
   Widget _buildAgeEnfantField() {
     return Column(
@@ -1296,9 +1345,9 @@ Future<void> _saveSubscriptionData() async {
             isDense: true,
             contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 14),
             hintText: 'saisissez l\'age de votre enfant',
-            prefixIcon: Icon(Icons.child_care, size: 20, color: bleuCoris.withAlpha((0.7 * 255).round())),
+            prefixIcon: Icon(Icons.child_care, size: 20, color: bleuCoris.withAlpha(179)), // .withOpacity(0.7) remplacé
             filled: true,
-            fillColor: bleuClair.withAlpha((0.3 * 255).round()),
+            fillColor: bleuClair.withAlpha(77), // .withOpacity(0.3) remplacé
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
               borderSide: BorderSide.none,
@@ -1333,7 +1382,7 @@ Future<void> _saveSubscriptionData() async {
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withAlpha((0.1 * 255).round()),
+            color: Colors.black.withAlpha(26), // .withOpacity(0.1) remplacé
             blurRadius: 10,
             offset: Offset(0, 5),
           ),
@@ -1391,10 +1440,10 @@ Future<void> _saveSubscriptionData() async {
             isDense: true,
             contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 14),
             hintText: hint,
-            prefixIcon: Icon(Icons.monetization_on, size: 20, color: bleuCoris.withAlpha((0.7 * 255).round())),
+            prefixIcon: Icon(Icons.monetization_on, size: 20, color: bleuCoris.withAlpha(179)), // .withOpacity(0.7) remplacé
             suffixText: 'CFA',
             filled: true,
-            fillColor: bleuClair.withAlpha((0.3 * 255).round()),
+            fillColor: bleuClair.withAlpha(77), // .withOpacity(0.3) remplacé
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
               borderSide: BorderSide.none,
@@ -1433,7 +1482,7 @@ Future<void> _saveSubscriptionData() async {
                   margin: EdgeInsets.all(8),
                   padding: EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: bleuCoris.withAlpha((0.1 * 255).round()),
+                    color: bleuCoris.withAlpha(26), // .withOpacity(0.1) remplacé
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Icon(Icons.calendar_today, color: bleuCoris, size: 20),
@@ -1655,6 +1704,7 @@ Widget _buildPhoneFieldWithIndicatif({
     ],
   );
 }
+
   Widget _buildFormSection(String title, IconData icon, List<Widget> children) {
     return Container(
       padding: EdgeInsets.all(16),
@@ -1663,7 +1713,7 @@ Widget _buildPhoneFieldWithIndicatif({
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withAlpha((0.05 * 255).round()),
+            color: Colors.black.withAlpha(13), // .withOpacity(0.05) remplacé
             blurRadius: 10,
             offset: Offset(0, 2),
           ),
@@ -1710,7 +1760,7 @@ Widget _buildPhoneFieldWithIndicatif({
           margin: EdgeInsets.all(8),
           padding: EdgeInsets.all(8),
           decoration: BoxDecoration(
-            color: bleuCoris.withAlpha((0.1 * 255).round()),
+            color: bleuCoris.withAlpha(26), // .withOpacity(0.1) remplacé
             borderRadius: BorderRadius.circular(8),
           ),
           child: Icon(icon, color: bleuCoris, size: 20),
@@ -1755,7 +1805,7 @@ Widget _buildPhoneFieldWithIndicatif({
           margin: EdgeInsets.all(8),
           padding: EdgeInsets.all(8),
           decoration: BoxDecoration(
-            color: bleuCoris.withAlpha((0.1 * 255).round()),
+            color: bleuCoris.withAlpha(26), // .withOpacity(0.1) remplacé
             borderRadius: BorderRadius.circular(8),
           ),
           child: Icon(icon, color: bleuCoris, size: 20),
@@ -1800,7 +1850,7 @@ Widget _buildPhoneFieldWithIndicatif({
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withAlpha((0.05 * 255).round()),
+            color: Colors.black.withAlpha(13), // .withOpacity(0.05) remplacé
             blurRadius: 10,
             offset: Offset(0, 2),
           ),
@@ -1832,13 +1882,13 @@ Widget _buildPhoneFieldWithIndicatif({
               padding: EdgeInsets.all(20),
               decoration: BoxDecoration(
                 color: _pieceIdentite != null
-                  ? vertSucces.withAlpha((0.1 * 255).round())
-                  : bleuCoris.withAlpha((0.05 * 255).round()),
+                  ? vertSucces.withAlpha(26) // .withOpacity(0.1) remplacé
+                  : bleuCoris.withAlpha(13), // .withOpacity(0.05) remplacé
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(
                   color: _pieceIdentite != null
                     ? vertSucces
-                    : bleuCoris.withAlpha((0.3 * 255).round()),
+                    : bleuCoris.withAlpha(77), // .withOpacity(0.3) remplacé
                   width: 2,
                 ),
               ),
@@ -1886,6 +1936,7 @@ Widget _buildPhoneFieldWithIndicatif({
       ),
     );
   }
+
 Widget _buildStep3() {
   return AnimatedBuilder(
     animation: _fadeAnimation,
@@ -1930,6 +1981,7 @@ Widget _buildStep3() {
     },
   );
 }
+
 Widget _buildRecapContent(Map<String, dynamic> userData) {
   final primeDisplay = _primeCalculee ?? 0;
   final renteDisplay = _renteCalculee ?? 0;
@@ -2063,9 +2115,9 @@ Widget _buildRecapContent(Map<String, dynamic> userData) {
       Container(
         padding: EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: orangeWarning.withAlpha((0.1 * 255).round()),
+          color: orangeWarning.withAlpha(26), // .withOpacity(0.1) remplacé
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: orangeWarning.withAlpha((0.3 * 255).round())),
+          border: Border.all(color: orangeWarning.withAlpha(77)), // .withOpacity(0.3) remplacé
         ),
         child: Column(
           children: [
@@ -2138,7 +2190,7 @@ Widget _buildRecapContent(Map<String, dynamic> userData) {
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withAlpha((0.05 * 255).round()),
+            color: Colors.black.withAlpha(13), // .withOpacity(0.05) remplacé
             blurRadius: 10,
             offset: Offset(0, 2),
           ),
@@ -2152,7 +2204,7 @@ Widget _buildRecapContent(Map<String, dynamic> userData) {
               Container(
                 padding: EdgeInsets.all(6),
                 decoration: BoxDecoration(
-                  color: color.withAlpha((0.1 * 255).round()),
+                  color: color.withAlpha(26), // .withOpacity(0.1) remplacé
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Icon(icon, color: color, size: 18),
@@ -2239,7 +2291,7 @@ Widget _buildRecapContent(Map<String, dynamic> userData) {
         color: blanc,
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withAlpha((0.05 * 255).round()),
+            color: Colors.black.withAlpha(13), // .withOpacity(0.05) remplacé
             blurRadius: 20,
             offset: Offset(0, -4),
           ),
@@ -2287,7 +2339,7 @@ Widget _buildRecapContent(Map<String, dynamic> userData) {
                     borderRadius: BorderRadius.circular(12),
                   ),
                   elevation: 0,
-                  shadowColor: bleuCoris.withAlpha((0.3 * 255).round()),
+                  shadowColor: bleuCoris.withAlpha(77), // .withOpacity(0.3) remplacé
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -2331,7 +2383,7 @@ class _LoadingDialog extends StatelessWidget {
           borderRadius: BorderRadius.circular(20),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withAlpha((0.1 * 255).round()),
+              color: Colors.black.withAlpha(26), // .withOpacity(0.1) remplacé
               blurRadius: 20,
               offset: Offset(0, 8),
             ),
@@ -2340,7 +2392,7 @@ class _LoadingDialog extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
+            SizedBox(
               width: 60,
               height: 60,
               child: CircularProgressIndicator(
@@ -2387,7 +2439,7 @@ class _SuccessDialog extends StatelessWidget {
           borderRadius: BorderRadius.circular(20),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withAlpha((0.1 * 255).round()),
+              color: Colors.black.withAlpha(26), // .withOpacity(0.1) remplacé
               blurRadius: 20,
               offset: Offset(0, 8),
             ),
@@ -2400,7 +2452,7 @@ class _SuccessDialog extends StatelessWidget {
               width: 80,
               height: 80,
               decoration: BoxDecoration(
-                color: isPaid ? Color(0xFF10B981).withAlpha((0.1 * 255).round()) : Color(0xFFF59E0B).withAlpha((0.1 * 255).round()),
+                color: isPaid ? Color(0xFF10B981).withAlpha(26) : Color(0xFFF59E0B).withAlpha(26), // .withOpacity(0.1) remplacé
                 shape: BoxShape.circle,
               ),
               child: Icon(
@@ -2475,7 +2527,7 @@ class _PaymentBottomSheet extends StatelessWidget {
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withAlpha((0.1 * 255).round()),
+            color: Colors.black.withAlpha(26), // .withOpacity(0.1) remplacé
             blurRadius: 20,
             offset: Offset(0, -4),
           ),
@@ -2596,14 +2648,14 @@ class _PaymentBottomSheet extends StatelessWidget {
         decoration: BoxDecoration(
           color: Color(0xFFF8FAFC),
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: Colors.grey.withAlpha((0.2 * 255).round())),
+          border: Border.all(color: Colors.grey.withAlpha(51)), // .withOpacity(0.2) remplacé
         ),
         child: Row(
           children: [
             Container(
               padding: EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: color.withAlpha((0.1 * 255).round()),
+                color: color.withAlpha(26), // .withOpacity(0.1) remplacé
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Icon(icon, color: color, size: 24),

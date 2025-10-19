@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 
 class ProduitsPage extends StatelessWidget {
-  ProduitsPage({Key? key}) : super(key: key);
+  const ProduitsPage({super.key}); // ✅ super paramètre moderne
 
   static const Color bleuCoris = Color(0xFF002B6B);
   static const Color rougeCoris = Color(0xFFE30613);
   static const Color blanc = Colors.white;
   static const Color ombrage = Colors.black;
 
-  final List<Map<String, dynamic>> produits = [
+  final List<Map<String, dynamic>> produits = const [
     {
       'image': 'assets/images/retraitee.png',
       'title': 'CORIS RETRAITE',
@@ -48,11 +48,14 @@ class ProduitsPage extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [bleuCoris, bleuCoris.withOpacity(0.85)],
+          colors: [
+            bleuCoris,
+            bleuCoris.withValues(alpha: 0.85), // ✅ corrigé
+          ],
         ),
         boxShadow: [
           BoxShadow(
-            color: bleuCoris.withOpacity(0.3),
+            color: bleuCoris.withValues(alpha: 0.3), // ✅ corrigé
             blurRadius: 15,
             offset: const Offset(0, 8),
           ),
@@ -63,18 +66,13 @@ class ProduitsPage extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
           child: Row(
             children: [
-              // Bouton retour
               IconButton(
                 icon: const Icon(Icons.arrow_back, color: Colors.white, size: 24),
                 onPressed: () => Navigator.pop(context),
               ),
               const SizedBox(width: 12),
-
-              // Icône Produits
               const Icon(Icons.shopping_bag_outlined, color: Colors.white, size: 32),
               const SizedBox(width: 12),
-
-              // Titre
               const Expanded(
                 child: Text(
                   "Nos Produits",
@@ -92,7 +90,7 @@ class ProduitsPage extends StatelessWidget {
     );
   }
 
-  /// ----------- CARD BLEUE (Simulation personnalisée) ---------------
+  /// ----------- CARD BLEUE ---------------
   Widget _buildHeaderCard() {
     return Container(
       margin: const EdgeInsets.fromLTRB(20, 20, 20, 20),
@@ -105,18 +103,18 @@ class ProduitsPage extends StatelessWidget {
             end: Alignment.bottomRight,
             colors: [
               bleuCoris,
-              Color.fromARGB(255, 0, 60, 140),
+              Color.fromARGB(255, 0, 60, 140), // cette ligne reste valide
             ],
           ),
           borderRadius: BorderRadius.circular(20),
           boxShadow: [
             BoxShadow(
-              color: bleuCoris.withOpacity(0.25),
+              color: bleuCoris.withValues(alpha: 0.25), // ✅ corrigé
               blurRadius: 20,
               offset: const Offset(0, 8),
             ),
             BoxShadow(
-              color: ombrage.withOpacity(0.05),
+              color: ombrage.withValues(alpha: 0.05), // ✅ corrigé
               blurRadius: 40,
               offset: const Offset(0, 12),
             ),
@@ -127,10 +125,10 @@ class ProduitsPage extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: blanc.withOpacity(0.15),
+                color: blanc.withValues(alpha: 0.15), // ✅ corrigé
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(
-                  color: blanc.withOpacity(0.2),
+                  color: blanc.withValues(alpha: 0.2), // ✅ corrigé
                   width: 1,
                 ),
               ),
@@ -158,7 +156,7 @@ class ProduitsPage extends StatelessWidget {
                   Text(
                     'Découvrez la solution qui vous correspond avec notre outil de simulation avancé',
                     style: TextStyle(
-                      color: blanc.withOpacity(0.9),
+                      color: blanc.withValues(alpha: 0.9), // ✅ corrigé
                       fontSize: 13,
                       fontWeight: FontWeight.w400,
                       height: 1.3,
@@ -201,7 +199,7 @@ class ProduitsPage extends StatelessWidget {
                 borderRadius: BorderRadius.circular(12),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.05),
+                    color: Colors.black.withValues(alpha: 0.05), // ✅ corrigé
                     blurRadius: 4,
                     offset: const Offset(0, 2),
                   ),
@@ -253,24 +251,24 @@ class ProduitsPage extends StatelessWidget {
             colors: [
               Colors.white,
               Colors.grey[50]!,
-              Colors.grey[100]!.withOpacity(0.8),
+              Colors.grey[100]!.withValues(alpha: 0.8), // ✅ corrigé
             ],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: rougeCoris.withOpacity(0.15),
+            color: rougeCoris.withValues(alpha: 0.15), // ✅ corrigé
             width: 1.5,
           ),
           boxShadow: [
             BoxShadow(
-              color: rougeCoris.withOpacity(0.08),
+              color: rougeCoris.withValues(alpha: 0.08), // ✅ corrigé
               blurRadius: 12,
               offset: const Offset(0, 4),
             ),
             BoxShadow(
-              color: Colors.black.withOpacity(0.03),
+              color: Colors.black.withValues(alpha: 0.03), // ✅ corrigé
               blurRadius: 20,
               offset: const Offset(0, 8),
             ),
@@ -281,10 +279,10 @@ class ProduitsPage extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: rougeCoris.withOpacity(0.1),
+                color: rougeCoris.withValues(alpha: 0.1), // ✅ corrigé
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(
-                  color: rougeCoris.withOpacity(0.2),
+                  color: rougeCoris.withValues(alpha: 0.2), // ✅ corrigé
                   width: 1,
                 ),
               ),
@@ -324,13 +322,13 @@ class ProduitsPage extends StatelessWidget {
                 gradient: LinearGradient(
                   colors: [
                     rougeCoris,
-                    rougeCoris.withOpacity(0.8),
+                    rougeCoris.withValues(alpha: 0.8), // ✅ corrigé
                   ],
                 ),
                 shape: BoxShape.circle,
                 boxShadow: [
                   BoxShadow(
-                    color: rougeCoris.withOpacity(0.3),
+                    color: rougeCoris.withValues(alpha: 0.3), // ✅ corrigé
                     blurRadius: 10,
                     offset: const Offset(0, 3),
                   ),
@@ -344,19 +342,18 @@ class ProduitsPage extends StatelessWidget {
     );
   }
 
-  /// ----------- BUILD ---------------
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.grey[100],
       body: Column(
         children: [
-          _buildModernHeader(context), // HEADER BLEU
+          _buildModernHeader(context),
           Expanded(
             child: SingleChildScrollView(
               child: Column(
                 children: [
-                  _buildHeaderCard(), // CARD BLEUE
+                  _buildHeaderCard(),
                   const SizedBox(height: 10),
                   _buildProductsSection(context),
                   const SizedBox(height: 30),

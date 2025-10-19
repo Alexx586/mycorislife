@@ -57,7 +57,7 @@ class _SolidariteSimulationPageState extends State<SolidariteSimulationPage> {
 
   };
 
-  // logique calcul
+// logique calcul
   void simulerPrime() {
     if (selectedCapital == null) return;
 
@@ -107,11 +107,11 @@ class _SolidariteSimulationPageState extends State<SolidariteSimulationPage> {
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [bleuCoris, bleuCoris.withOpacity(0.8)],
+          colors: [bleuCoris, Color(0xFF002B6B).withAlpha(204)], // .withOpacity(0.8) remplacé
         ),
         boxShadow: [
           BoxShadow(
-            color: bleuCoris.withOpacity(0.3),
+            color: bleuCoris.withAlpha(77), // .withOpacity(0.3) remplacé
             blurRadius: 15,
             offset: const Offset(0, 8),
           ),
@@ -166,7 +166,7 @@ class _SolidariteSimulationPageState extends State<SolidariteSimulationPage> {
                       borderRadius: BorderRadius.circular(16),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withOpacity(0.1),
+                          color: Colors.black.withAlpha(26), // .withOpacity(0.1) remplacé
                           blurRadius: 12,
                           offset: const Offset(0, 6),
                         ),
@@ -183,7 +183,7 @@ class _SolidariteSimulationPageState extends State<SolidariteSimulationPage> {
                               Container(
                                 padding: const EdgeInsets.all(8),
                                 decoration: BoxDecoration(
-                                  color: bleuCoris.withOpacity(0.1),
+                                  color: bleuCoris.withAlpha(26), // .withOpacity(0.1) remplacé
                                   borderRadius: BorderRadius.circular(10),
                                 ),
                                 child: Icon(Icons.settings, color: bleuCoris, size: 22),
@@ -281,7 +281,7 @@ class _SolidariteSimulationPageState extends State<SolidariteSimulationPage> {
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.1),
+            color: Colors.black.withAlpha(26), // .withOpacity(0.1) remplacé
             blurRadius: 10,
             offset: const Offset(0, 5),
           ),
@@ -318,7 +318,7 @@ class _SolidariteSimulationPageState extends State<SolidariteSimulationPage> {
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.1),
+            color: Colors.black.withAlpha(26), // .withOpacity(0.1) remplacé
             blurRadius: 10,
             offset: const Offset(0, 5),
           ),
@@ -398,12 +398,12 @@ class _SolidariteSimulationPageState extends State<SolidariteSimulationPage> {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            vertCoris.withOpacity(0.1),
+            vertCoris.withAlpha(26), // .withOpacity(0.1) remplacé
             Colors.white,
           ],
         ),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: vertCoris.withOpacity(0.2), width: 1),
+        border: Border.all(color: vertCoris.withAlpha(51), width: 1), // .withOpacity(0.2) remplacé
       ),
       child: Padding(
         padding: const EdgeInsets.all(20),
@@ -414,7 +414,7 @@ class _SolidariteSimulationPageState extends State<SolidariteSimulationPage> {
                 Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: vertCoris.withOpacity(0.1),
+                    color: vertCoris.withAlpha(26), // .withOpacity(0.1) remplacé
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Icon(Icons.monetization_on, color: vertCoris, size: 22),
@@ -451,7 +451,7 @@ class _SolidariteSimulationPageState extends State<SolidariteSimulationPage> {
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: vertCoris.withOpacity(0.1)),
+                border: Border.all(color: vertCoris.withAlpha(26)), // .withOpacity(0.1) remplacé
               ),
               child: Text(
                 '${_formatNumber(primeTotaleResult!.toInt())} FCFA',

@@ -29,8 +29,8 @@ import 'package:mycorislife/features/produit/presentation/screens/description_se
 import 'package:mycorislife/features/produit/presentation/screens/description_flex.dart';
 import 'package:mycorislife/features/produit/presentation/screens/description_etude.dart';
 import 'package:mycorislife/features/produit/presentation/screens/description_prets.dart';
-import 'package:mycorislife/features/commercial/presentation/screens/profileCommercial.dart';
-import 'package:mycorislife/dashbord_admin.dart';
+import 'package:mycorislife/features/commercial/presentation/screens/profile_commercial.dart';
+
 //import 'package:mycorislife/features/client/presentation/screens/contrats_screen.dart';
 //import 'package:mycorislife/features/client/presentation/screens/propositions_screen.dart';
 
@@ -73,7 +73,7 @@ final Map<String, WidgetBuilder> appRoutes = {
   '/profileCommercial': (context) => CommercialProfile(),
   
   // adminroute
-  '/adminDashboard': (context) => AdminHome(),
+ 
 
   // description
   '/produits': (context) => HomeSouscriptionPage(),

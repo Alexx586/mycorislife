@@ -123,10 +123,10 @@ class _CommercialProfileState extends State<CommercialProfile>
         Container(
           margin: const EdgeInsets.only(right: 16, top: 8, bottom: 8),
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.15),
+            color: Colors.white.withValues(alpha: 0.15),
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
-              color: Colors.white.withOpacity(0.2),
+              color: Colors.white.withValues(alpha: 0.2),
               width: 1,
             ),
           ),
@@ -153,12 +153,12 @@ class _CommercialProfileState extends State<CommercialProfile>
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
-            color: primaryBlue.withOpacity(0.12),
+            color: primaryBlue.withValues(alpha: 0.12),
             blurRadius: 40,
             offset: const Offset(0, 15),
           ),
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 20,
             offset: const Offset(0, 5),
           ),
@@ -172,14 +172,14 @@ class _CommercialProfileState extends State<CommercialProfile>
             height: 100,
             decoration: BoxDecoration(
               gradient: LinearGradient(
-                colors: [primaryBlue, primaryBlue.withOpacity(0.8)],
+                colors: [primaryBlue, primaryBlue.withValues(alpha: 0.8)],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
               shape: BoxShape.circle,
               boxShadow: [
                 BoxShadow(
-                  color: primaryBlue.withOpacity(0.3),
+                  color: primaryBlue.withValues(alpha: 0.3),
                   blurRadius: 20,
                   offset: const Offset(0, 8),
                 ),
@@ -211,10 +211,10 @@ class _CommercialProfileState extends State<CommercialProfile>
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
             decoration: BoxDecoration(
-              color: primaryBlue.withOpacity(0.05),
+              color: primaryBlue.withValues(alpha: 0.05),
               borderRadius: BorderRadius.circular(30),
               border: Border.all(
-                color: primaryBlue.withOpacity(0.1),
+                color: primaryBlue.withValues(alpha: 0.1),
                 width: 1,
               ),
             ),
@@ -224,13 +224,13 @@ class _CommercialProfileState extends State<CommercialProfile>
                 Icon(
                   Icons.alternate_email_rounded,
                   size: 18,
-                  color: primaryBlue.withOpacity(0.8),
+                  color: primaryBlue.withValues(alpha: 0.8),
                 ),
                 const SizedBox(width: 10),
                 Text(
                   'commercial@gmail.com',
                   style: TextStyle(
-                    color: primaryBlue.withOpacity(0.9),
+                    color: primaryBlue.withValues(alpha: 0.9),
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
                   ),
@@ -254,7 +254,7 @@ class _CommercialProfileState extends State<CommercialProfile>
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.06),
+            color: Colors.black.withValues(alpha: 0.06),
             blurRadius: 25,
             offset: const Offset(0, 8),
           ),
@@ -273,7 +273,7 @@ class _CommercialProfileState extends State<CommercialProfile>
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
-                          colors: [primaryBlue, primaryBlue.withOpacity(0.8)],
+                          colors: [primaryBlue, primaryBlue.withValues(alpha: 0.8)],
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
                         ),
@@ -310,7 +310,7 @@ class _CommercialProfileState extends State<CommercialProfile>
                   child: Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: primaryBlue.withOpacity(0.1),
+                      color: primaryBlue.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Icon(
@@ -354,7 +354,7 @@ class _CommercialProfileState extends State<CommercialProfile>
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: iconColor.withOpacity(0.1),
+              color: iconColor.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(8),
             ),
             child: Icon(icon, color: iconColor, size: 20),
@@ -404,7 +404,7 @@ class _CommercialProfileState extends State<CommercialProfile>
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: primaryBlue.withOpacity(0.1),
+                  color: primaryBlue.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Icon(Icons.edit_rounded, color: primaryBlue, size: 24),

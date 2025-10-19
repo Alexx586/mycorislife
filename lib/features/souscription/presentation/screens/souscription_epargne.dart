@@ -6,11 +6,12 @@ import 'package:http/http.dart' as http;
 import 'package:mycorislife/services/subscription_service.dart';
 import 'dart:convert';
 import 'dart:io';
-//import 'package:intl/intl.dart';
 
 class SouscriptionEpargnePage extends StatefulWidget {
+  const SouscriptionEpargnePage({super.key});
+
   @override
-  _SouscriptionEpargnePageState createState() => _SouscriptionEpargnePageState();
+  State<SouscriptionEpargnePage> createState() => _SouscriptionEpargnePageState();
 }
 
 class _SouscriptionEpargnePageState extends State<SouscriptionEpargnePage>
@@ -25,7 +26,6 @@ class _SouscriptionEpargnePageState extends State<SouscriptionEpargnePage>
   static const Color grisLeger = Color(0xFFF1F5F9);
   static const Color vertSucces = Color(0xFF10B981);
   static const Color orangeWarning = Color(0xFFF59E0B);
-//  static const Color bleuClair = Color(0xFFE8F4FD);
 
   final PageController _pageController = PageController();
   late AnimationController _animationController;
@@ -95,6 +95,8 @@ class _SouscriptionEpargnePageState extends State<SouscriptionEpargnePage>
     'Autre'
   ];
 
+  final storage = const FlutterSecureStorage();
+
   @override
   void initState() {
     super.initState();
@@ -141,30 +143,34 @@ class _SouscriptionEpargnePageState extends State<SouscriptionEpargnePage>
         allowedExtensions: ['pdf', 'jpg', 'jpeg', 'png'],
       );
 
-      if (result != null) {
+      if (result != null && mounted) {
         setState(() {
           _pieceIdentite = File(result.files.single.path!);
         });
 
         // Animation de succès
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Row(
-              children: [
-                Icon(Icons.check_circle, color: blanc),
-                SizedBox(width: 12),
-                Text('Document ajouté avec succès'),
-              ],
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Row(
+                children: [
+                  Icon(Icons.check_circle, color: blanc),
+                  SizedBox(width: 12),
+                  Text('Document ajouté avec succès'),
+                ],
+              ),
+              backgroundColor: vertSucces,
+              behavior: SnackBarBehavior.floating,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              margin: EdgeInsets.all(16),
             ),
-            backgroundColor: vertSucces,
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            margin: EdgeInsets.all(16),
-          ),
-        );
+          );
+        }
       }
     } catch (e) {
-      _showErrorSnackBar('Erreur lors de la sélection du fichier');
+      if (mounted) {
+        _showErrorSnackBar('Erreur lors de la sélection du fichier');
+      }
     }
   }
 
@@ -196,7 +202,7 @@ class _SouscriptionEpargnePageState extends State<SouscriptionEpargnePage>
         throw Exception('Token non trouvé');
       }
       final response = await http.get(
-        Uri.parse('${AppConfig.baseUrl}/auth/profile'), // Remplacez par votre endpoint
+        Uri.parse('${AppConfig.baseUrl}/auth/profile'),
         headers: {
           'Content-Type': 'application/json',
           'Authorization': 'Bearer $token',
@@ -224,29 +230,29 @@ class _SouscriptionEpargnePageState extends State<SouscriptionEpargnePage>
         throw Exception('Erreur serveur: ${response.statusCode}');
       }
     } catch (e) {
-      print('Erreur lors du chargement des données utilisateur: $e');
+      debugPrint('Erreur lors du chargement des données utilisateur: $e');
       return {}; // Retourner un objet vide en cas d'erreur
     }
   }
 
-  final storage = const FlutterSecureStorage();
-
   void _showErrorSnackBar(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Row(
-          children: [
-            Icon(Icons.error_outline, color: blanc),
-            SizedBox(width: 12),
-            Expanded(child: Text(message)),
-          ],
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Row(
+            children: [
+              Icon(Icons.error_outline, color: blanc),
+              SizedBox(width: 12),
+              Expanded(child: Text(message)),
+            ],
+          ),
+          backgroundColor: rougeCoris,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          margin: EdgeInsets.all(16),
         ),
-        backgroundColor: rougeCoris,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        margin: EdgeInsets.all(16),
-      ),
-    );
+      );
+    }
   }
 
   void _nextStep() {
@@ -309,18 +315,11 @@ class _SouscriptionEpargnePageState extends State<SouscriptionEpargnePage>
   }
 
   void _showPaymentOptions() async {
-    // Sauvegarder les données de souscription avant d'afficher les options de paiement
-    try {
-      await _saveSubscriptionData();
-    } catch (e) {
-      _showErrorSnackBar('Erreur lors de la sauvegarde: $e');
-      return;
-    }
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (context) => _PaymentBottomSheet(
+      builder: (context) => PaymentBottomSheet(
         onPayNow: (paymentMethod) {
           Navigator.pop(context);
           _processPayment(paymentMethod);
@@ -333,66 +332,118 @@ class _SouscriptionEpargnePageState extends State<SouscriptionEpargnePage>
     );
   }
 
-  // Méthode pour sauvegarder les données de souscription
-  Future<void> _saveSubscriptionData() async {
-  try {
-    final subscriptionService = SubscriptionService();
+  Future<int> _saveSubscriptionData() async {
+    try {
+      final subscriptionService = SubscriptionService();
 
-    final subscriptionData = {
-      'product_type': 'coris_epargne_bonus',
-      'capital': _selectedCapital,
-      'prime_mensuelle': _selectedPrime,
-      'duree_mois': 180,
-      'beneficiaire': {
-        'nom': _beneficiaireNomController.text.trim(),
-        'contact': '$_selectedBeneficiaireIndicatif ${_beneficiaireContactController.text.trim()}',
-        'lien_parente': _selectedLienParente,
-      },
-      'contact_urgence': {
-        'nom': _personneContactNomController.text.trim(),
-        'contact': '$_selectedContactIndicatif ${_personneContactTelController.text.trim()}',
-        'lien_parente': _selectedLienParenteUrgence,
-      },
-      'date_effet': _dateEffetContrat?.toIso8601String(),
-      'date_fin': _dateFinContrat?.toIso8601String(),
-      'piece_identite': _pieceIdentite?.path.split('/').last ?? '',
-      'status': 'proposition',
-    };
+      final subscriptionData = {
+        'product_type': 'coris_epargne_bonus',
+        'capital': _selectedCapital,
+        'prime_mensuelle': _selectedPrime,
+        'duree_mois': 180,
+        'beneficiaire': {
+          'nom': _beneficiaireNomController.text.trim(),
+          'contact': '$_selectedBeneficiaireIndicatif ${_beneficiaireContactController.text.trim()}',
+          'lien_parente': _selectedLienParente,
+        },
+        'contact_urgence': {
+          'nom': _personneContactNomController.text.trim(),
+          'contact': '$_selectedContactIndicatif ${_personneContactTelController.text.trim()}',
+          'lien_parente': _selectedLienParenteUrgence,
+        },
+        'date_effet': _dateEffetContrat?.toIso8601String(),
+        'date_fin': _dateFinContrat?.toIso8601String(),
+        'piece_identite': _pieceIdentite?.path.split('/').last ?? '',
+      };
 
-    final response = await subscriptionService.createSubscription(subscriptionData);
-    final responseData = jsonDecode(response.body);
-    
-    if (response.statusCode != 201 || !responseData['success']) {
-      throw Exception(responseData['message'] ?? 'Erreur lors de la sauvegarde');
+      final response = await subscriptionService.createSubscription(subscriptionData);
+      final responseData = jsonDecode(response.body);
+      
+      if (response.statusCode != 201 || !responseData['success']) {
+        throw Exception(responseData['message'] ?? 'Erreur lors de la sauvegarde');
+      }
+      
+      return responseData['data']['id'];
+      
+    } catch (e) {
+      rethrow;
     }
-    
-   
-  } catch (e) {
-    rethrow;
   }
-}
-  void _processPayment(String paymentMethod) {
+
+  Future<void> _updatePaymentStatus(int subscriptionId, bool paymentSuccess, {String? paymentMethod}) async {
+    try {
+      final subscriptionService = SubscriptionService();
+      final response = await subscriptionService.updatePaymentStatus(
+        subscriptionId, 
+        paymentSuccess,
+        paymentMethod: paymentMethod,
+      );
+      
+      final responseData = jsonDecode(response.body);
+      
+      if (response.statusCode != 200 || !responseData['success']) {
+        throw Exception(responseData['message'] ?? 'Erreur lors de la mise à jour du statut');
+      }
+      
+      debugPrint('Statut mis à jour: ${paymentSuccess ? 'contrat' : 'proposition'}');
+      
+    } catch (e) {
+      debugPrint('Erreur mise à jour statut: $e');
+      rethrow;
+    }
+  }
+
+  Future<bool> _simulatePayment(String paymentMethod) async {
+    await Future.delayed(const Duration(seconds: 2));
+    return true;
+  }
+
+  void _processPayment(String paymentMethod) async {
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (context) => _LoadingDialog(paymentMethod: paymentMethod),
+      builder: (context) => LoadingDialog(paymentMethod: paymentMethod),
     );
-    Future.delayed(Duration(seconds: 3), () {
-      Navigator.pop(context);
-      _showSuccessDialog(true);
-    });
+ 
+    try {
+      final subscriptionId = await _saveSubscriptionData();
+      final paymentSuccess = await _simulatePayment(paymentMethod);
+      await _updatePaymentStatus(subscriptionId, paymentSuccess, paymentMethod: paymentMethod);
+      
+      if (mounted) {
+        Navigator.pop(context);
+        if (paymentSuccess) {
+          _showSuccessDialog(true);
+        } else {
+          _showErrorSnackBar('Paiement échoué. Votre proposition a été sauvegardée.');
+        }
+      }
+      
+    } catch (e) {
+      if (mounted) {
+        Navigator.pop(context);
+        _showErrorSnackBar('Erreur lors du traitement: $e');
+      }
+    }
   }
 
-  void _saveAsProposition() {
-    _showSuccessDialog(false);
+  void _saveAsProposition() async {
+    try {
+      await _saveSubscriptionData();
+      _showSuccessDialog(false);
+    } catch (e) {
+      _showErrorSnackBar('Erreur lors de la sauvegarde: $e');
+    }
   }
 
   void _showSuccessDialog(bool isPaid) {
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (context) => _SuccessDialog(isPaid: isPaid),
-    );
+    if (mounted) {
+      showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (context) => SuccessDialog(isPaid: isPaid),
+      );
+    }
   }
 
   void _selectDateEffet() async {
@@ -402,7 +453,7 @@ class _SouscriptionEpargnePageState extends State<SouscriptionEpargnePage>
       firstDate: DateTime.now(),
       lastDate: DateTime(2100),
     );
-    if (picked != null) {
+    if (picked != null && mounted) {
       setState(() {
         _dateEffetContrat = picked;
         _dateFinContrat = DateTime(picked.year + 15, picked.month, picked.day);
@@ -458,7 +509,7 @@ class _SouscriptionEpargnePageState extends State<SouscriptionEpargnePage>
                           Text(
                             'Votre avenir financier commence ici',
                             style: TextStyle(
-                              color: blanc.withOpacity(0.9),
+                              color: blanc.withAlpha(230),
                               fontSize: 14,
                               fontWeight: FontWeight.w400,
                             ),
@@ -511,7 +562,7 @@ class _SouscriptionEpargnePageState extends State<SouscriptionEpargnePage>
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withAlpha(13),
             blurRadius: 20,
             offset: Offset(0, 4),
           ),
@@ -531,7 +582,7 @@ class _SouscriptionEpargnePageState extends State<SouscriptionEpargnePage>
                       shape: BoxShape.circle,
                       boxShadow: i <= _currentStep ? [
                         BoxShadow(
-                          color: bleuCoris.withOpacity(0.3),
+                          color: bleuCoris.withAlpha(77),
                           blurRadius: 8,
                           offset: Offset(0, 2),
                         ),
@@ -623,7 +674,7 @@ class _SouscriptionEpargnePageState extends State<SouscriptionEpargnePage>
                                     ),
                                     boxShadow: [
                                       BoxShadow(
-                                        color: isSelected ? bleuCoris.withOpacity(0.1) : Colors.black.withOpacity(0.05),
+                                        color: isSelected ? bleuCoris.withAlpha(26) : Colors.black.withAlpha(13),
                                         blurRadius: isSelected ? 20 : 10,
                                         offset: Offset(0, isSelected ? 6 : 2),
                                       ),
@@ -683,7 +734,7 @@ class _SouscriptionEpargnePageState extends State<SouscriptionEpargnePage>
                                       Container(
                                         padding: EdgeInsets.all(8),
                                         decoration: BoxDecoration(
-                                          color: vertSucces.withOpacity(0.1),
+                                          color: vertSucces.withAlpha(26),
                                           borderRadius: BorderRadius.circular(6),
                                         ),
                                         child: Row(
@@ -720,7 +771,7 @@ class _SouscriptionEpargnePageState extends State<SouscriptionEpargnePage>
                                       borderRadius: BorderRadius.circular(10),
                                       boxShadow: [
                                         BoxShadow(
-                                          color: rougeCoris.withOpacity(0.3),
+                                          color: rougeCoris.withAlpha(77),
                                           blurRadius: 8,
                                           offset: Offset(0, 2),
                                         ),
@@ -763,10 +814,10 @@ class _SouscriptionEpargnePageState extends State<SouscriptionEpargnePage>
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [vertSucces.withOpacity(0.1), vertSucces.withOpacity(0.05)],
+          colors: [vertSucces.withAlpha(26), vertSucces.withAlpha(13)],
         ),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: vertSucces.withOpacity(0.3)),
+        border: Border.all(color: vertSucces.withAlpha(77)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -847,7 +898,7 @@ class _SouscriptionEpargnePageState extends State<SouscriptionEpargnePage>
                                   margin: EdgeInsets.all(8),
                                   padding: EdgeInsets.all(8),
                                   decoration: BoxDecoration(
-                                    color: bleuCoris.withOpacity(0.1),
+                                    color: bleuCoris.withAlpha(26),
                                     borderRadius: BorderRadius.circular(8),
                                   ),
                                   child: Icon(Icons.calendar_today, color: bleuCoris, size: 20),
@@ -1067,7 +1118,7 @@ class _SouscriptionEpargnePageState extends State<SouscriptionEpargnePage>
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withAlpha(13),
             blurRadius: 10,
             offset: Offset(0, 2),
           ),
@@ -1112,7 +1163,7 @@ class _SouscriptionEpargnePageState extends State<SouscriptionEpargnePage>
           margin: EdgeInsets.all(8),
           padding: EdgeInsets.all(8),
           decoration: BoxDecoration(
-            color: bleuCoris.withOpacity(0.1),
+            color: bleuCoris.withAlpha(26),
             borderRadius: BorderRadius.circular(8),
           ),
           child: Icon(icon, color: bleuCoris, size: 20),
@@ -1157,7 +1208,7 @@ class _SouscriptionEpargnePageState extends State<SouscriptionEpargnePage>
           margin: EdgeInsets.all(8),
           padding: EdgeInsets.all(8),
           decoration: BoxDecoration(
-            color: bleuCoris.withOpacity(0.1),
+            color: bleuCoris.withAlpha(26),
             borderRadius: BorderRadius.circular(8),
           ),
           child: Icon(icon, color: bleuCoris, size: 20),
@@ -1202,7 +1253,7 @@ class _SouscriptionEpargnePageState extends State<SouscriptionEpargnePage>
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withAlpha(13),
             blurRadius: 10,
             offset: Offset(0, 2),
           ),
@@ -1234,13 +1285,13 @@ class _SouscriptionEpargnePageState extends State<SouscriptionEpargnePage>
               padding: EdgeInsets.all(20),
               decoration: BoxDecoration(
                 color: _pieceIdentite != null
-                  ? vertSucces.withOpacity(0.1)
-                  : bleuCoris.withOpacity(0.05),
+                  ? vertSucces.withAlpha(26)
+                  : bleuCoris.withAlpha(13),
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(
                   color: _pieceIdentite != null
                     ? vertSucces
-                    : bleuCoris.withOpacity(0.3),
+                    : bleuCoris.withAlpha(77),
                   width: 2,
                 ),
               ),
@@ -1379,7 +1430,6 @@ class _SouscriptionEpargnePageState extends State<SouscriptionEpargnePage>
           Icons.contacts,
           bleuSecondaire,
           [
-            // Bénéficiaire
             _buildSubsectionTitle('Bénéficiaire en cas de décès'),
             SizedBox(height: 8),
             _buildCombinedRecapRow(
@@ -1397,7 +1447,6 @@ class _SouscriptionEpargnePageState extends State<SouscriptionEpargnePage>
             
             SizedBox(height: 16),
             
-            // Contact d'urgence
             _buildSubsectionTitle('Contact d\'urgence'),
             SizedBox(height: 8),
             _buildCombinedRecapRow(
@@ -1431,9 +1480,9 @@ class _SouscriptionEpargnePageState extends State<SouscriptionEpargnePage>
         Container(
           padding: EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: orangeWarning.withOpacity(0.1),
+            color: orangeWarning.withAlpha(26),
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: orangeWarning.withOpacity(0.3)),
+            border: Border.all(color: orangeWarning.withAlpha(77)),
           ),
           child: Column(
             children: [
@@ -1473,7 +1522,7 @@ class _SouscriptionEpargnePageState extends State<SouscriptionEpargnePage>
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withAlpha(13),
             blurRadius: 10,
             offset: Offset(0, 2),
           ),
@@ -1487,7 +1536,7 @@ class _SouscriptionEpargnePageState extends State<SouscriptionEpargnePage>
               Container(
                 padding: EdgeInsets.all(6),
                 decoration: BoxDecoration(
-                  color: color.withOpacity(0.1),
+                  color: color.withAlpha(26),
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Icon(icon, color: color, size: 18),
@@ -1617,7 +1666,7 @@ class _SouscriptionEpargnePageState extends State<SouscriptionEpargnePage>
         color: blanc,
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withAlpha(13),
             blurRadius: 20,
             offset: Offset(0, -4),
           ),
@@ -1665,7 +1714,7 @@ class _SouscriptionEpargnePageState extends State<SouscriptionEpargnePage>
                     borderRadius: BorderRadius.circular(12),
                   ),
                   elevation: 0,
-                  shadowColor: bleuCoris.withOpacity(0.3),
+                  shadowColor: bleuCoris.withAlpha(77),
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -1696,9 +1745,9 @@ class _SouscriptionEpargnePageState extends State<SouscriptionEpargnePage>
 }
 
 // Dialog de chargement moderne
-class _LoadingDialog extends StatelessWidget {
+class LoadingDialog extends StatelessWidget {
   final String paymentMethod;
-  const _LoadingDialog({required this.paymentMethod});
+  const LoadingDialog({super.key, required this.paymentMethod});
 
   @override
   Widget build(BuildContext context) {
@@ -1711,7 +1760,7 @@ class _LoadingDialog extends StatelessWidget {
           borderRadius: BorderRadius.circular(20),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.1),
+              color: Colors.black.withAlpha(26),
               blurRadius: 20,
               offset: Offset(0, 8),
             ),
@@ -1720,7 +1769,7 @@ class _LoadingDialog extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
+            SizedBox(
               width: 60,
               height: 60,
               child: CircularProgressIndicator(
@@ -1754,9 +1803,9 @@ class _LoadingDialog extends StatelessWidget {
 }
 
 // Dialog de succès moderne
-class _SuccessDialog extends StatelessWidget {
+class SuccessDialog extends StatelessWidget {
   final bool isPaid;
-  const _SuccessDialog({required this.isPaid});
+  const SuccessDialog({super.key, required this.isPaid});
 
   @override
   Widget build(BuildContext context) {
@@ -1769,7 +1818,7 @@ class _SuccessDialog extends StatelessWidget {
           borderRadius: BorderRadius.circular(20),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.1),
+              color: Colors.black.withAlpha(26),
               blurRadius: 20,
               offset: Offset(0, 8),
             ),
@@ -1782,7 +1831,7 @@ class _SuccessDialog extends StatelessWidget {
               width: 80,
               height: 80,
               decoration: BoxDecoration(
-                color: isPaid ? Color(0xFF10B981).withOpacity(0.1) : Color(0xFFF59E0B).withOpacity(0.1),
+                color: isPaid ? Color(0xFF10B981).withAlpha(26) : Color(0xFFF59E0B).withAlpha(26),
                 shape: BoxShape.circle,
               ),
               child: Icon(
@@ -1843,10 +1892,11 @@ class _SuccessDialog extends StatelessWidget {
 }
 
 // Bottom sheet de paiement moderne
-class _PaymentBottomSheet extends StatelessWidget {
+class PaymentBottomSheet extends StatelessWidget {
   final Function(String) onPayNow;
   final VoidCallback onPayLater;
-  const _PaymentBottomSheet({
+  const PaymentBottomSheet({
+    super.key,
     required this.onPayNow,
     required this.onPayLater,
   });
@@ -1859,7 +1909,7 @@ class _PaymentBottomSheet extends StatelessWidget {
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.1),
+            color: Colors.black.withAlpha(26),
             blurRadius: 20,
             offset: Offset(0, -4),
           ),
@@ -1990,14 +2040,14 @@ class _PaymentBottomSheet extends StatelessWidget {
         decoration: BoxDecoration(
           color: Color(0xFFF8FAFC),
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: Colors.grey.withOpacity(0.2)),
+          border: Border.all(color: Colors.grey.withAlpha(51)),
         ),
         child: Row(
           children: [
             Container(
               padding: EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: color.withOpacity(0.1),
+                color: color.withAlpha(26),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Icon(icon, color: color, size: 24),

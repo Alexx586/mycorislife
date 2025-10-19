@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:mycorislife/features/souscription/presentation/screens/souscription_serenite.dart';
 
 class SimulationSereniteScreen extends StatefulWidget {
-  const SimulationSereniteScreen({Key? key}) : super(key: key);
+  const SimulationSereniteScreen({super.key});
 
   @override
   State<SimulationSereniteScreen> createState() => _SimulationSereniteScreenState();
@@ -317,11 +317,11 @@ class _SimulationSereniteScreenState extends State<SimulationSereniteScreen> {
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [bleuCoris, bleuCoris.withOpacity(0.8)],
+          colors: [bleuCoris, Color(0xFF002B6B).withAlpha(204)], // .withOpacity(0.8) remplacé
         ),
         boxShadow: [
           BoxShadow(
-            color: bleuCoris.withOpacity(0.3),
+            color: bleuCoris.withAlpha(77), // .withOpacity(0.3) remplacé
             blurRadius: 15,
             offset: const Offset(0, 8),
           ),
@@ -379,7 +379,7 @@ class _SimulationSereniteScreenState extends State<SimulationSereniteScreen> {
                       borderRadius: BorderRadius.circular(16),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withOpacity(0.1),
+                          color: Colors.black.withAlpha(26), // .withOpacity(0.1) remplacé
                           blurRadius: 12,
                           offset: const Offset(0, 6),
                         ),
@@ -396,7 +396,7 @@ class _SimulationSereniteScreenState extends State<SimulationSereniteScreen> {
                               Container(
                                 padding: const EdgeInsets.all(8),
                                 decoration: BoxDecoration(
-                                  color: bleuCoris.withOpacity(0.1),
+                                  color: bleuCoris.withAlpha(26), // .withOpacity(0.1) remplacé
                                   borderRadius: BorderRadius.circular(10),
                                 ),
                                 child: Icon(Icons.settings, color: bleuCoris, size: 22),
@@ -498,7 +498,7 @@ class _SimulationSereniteScreenState extends State<SimulationSereniteScreen> {
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.1),
+            color: Colors.black.withAlpha(26), // .withOpacity(0.1) remplacé
             blurRadius: 10,
             offset: const Offset(0, 5),
           ),
@@ -536,7 +536,7 @@ class _SimulationSereniteScreenState extends State<SimulationSereniteScreen> {
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.1),
+            color: Colors.black.withAlpha(26), // .withOpacity(0.1) remplacé
             blurRadius: 10,
             offset: const Offset(0, 5),
           ),
@@ -604,10 +604,10 @@ class _SimulationSereniteScreenState extends State<SimulationSereniteScreen> {
             contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
             hintText: 'Ex: 1 000 000',
             hintStyle: const TextStyle(fontSize: 14),
-            prefixIcon: Icon(Icons.monetization_on, size: 20, color: bleuCoris.withOpacity(0.7)),
+            prefixIcon: Icon(Icons.monetization_on, size: 20, color: bleuCoris.withAlpha(179)), // .withOpacity(0.7) remplacé
             suffixText: 'FCFA',
             filled: true,
-            fillColor: bleuClair.withOpacity(0.3),
+            fillColor: bleuClair.withAlpha(77), // .withOpacity(0.3) remplacé
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
               borderSide: BorderSide.none,
@@ -657,10 +657,10 @@ class _SimulationSereniteScreenState extends State<SimulationSereniteScreen> {
             contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
             hintText: 'JJ/MM/AAAA',
             hintStyle: const TextStyle(fontSize: 14),
-            prefixIcon: Icon(Icons.calendar_today, size: 20, color: bleuCoris.withOpacity(0.7)),
+            prefixIcon: Icon(Icons.calendar_today, size: 20, color: bleuCoris.withAlpha(179)), // .withOpacity(0.7) remplacé
             suffixText: ageText,
             filled: true,
-            fillColor: bleuClair.withOpacity(0.3),
+            fillColor: bleuClair.withAlpha(77), // .withOpacity(0.3) remplacé
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
               borderSide: BorderSide.none,
@@ -700,9 +700,9 @@ class _SimulationSereniteScreenState extends State<SimulationSereniteScreen> {
                   contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
                   hintText: 'Saisir la durée',
                   hintStyle: const TextStyle(fontSize: 14),
-                  prefixIcon: Icon(Icons.calendar_month, size: 20, color: bleuCoris.withOpacity(0.7)),
+                  prefixIcon: Icon(Icons.calendar_month, size: 20, color: bleuCoris.withAlpha(179)), // .withOpacity(0.7) remplacé
                   filled: true,
-                  fillColor: bleuClair.withOpacity(0.3),
+                  fillColor: bleuClair.withAlpha(77), // .withOpacity(0.3) remplacé
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10),
                     borderSide: BorderSide.none,
@@ -731,7 +731,7 @@ class _SimulationSereniteScreenState extends State<SimulationSereniteScreen> {
                   isDense: true,
                   contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
                   filled: true,
-                  fillColor: bleuClair.withOpacity(0.3),
+                  fillColor: bleuClair.withAlpha(77), // .withOpacity(0.3) remplacé
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10),
                     borderSide: BorderSide.none,
@@ -776,12 +776,12 @@ class _SimulationSereniteScreenState extends State<SimulationSereniteScreen> {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            vertCoris.withOpacity(0.1),
+            vertCoris.withAlpha(26), // .withOpacity(0.1) remplacé
             Colors.white,
           ],
         ),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: vertCoris.withOpacity(0.2), width: 1),
+        border: Border.all(color: vertCoris.withAlpha(51), width: 1), // .withOpacity(0.2) remplacé
       ),
       child: Padding(
         padding: const EdgeInsets.all(20),
@@ -792,7 +792,7 @@ class _SimulationSereniteScreenState extends State<SimulationSereniteScreen> {
                 Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: vertCoris.withOpacity(0.1),
+                    color: vertCoris.withAlpha(26), // .withOpacity(0.1) remplacé
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Icon(Icons.monetization_on, color: vertCoris, size: 22),
@@ -836,7 +836,7 @@ class _SimulationSereniteScreenState extends State<SimulationSereniteScreen> {
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: vertCoris.withOpacity(0.1)),
+                border: Border.all(color: vertCoris.withAlpha(26)), // .withOpacity(0.1) remplacé
               ),
               child: Text(
                 '${_formatNumber(_resultatCalcul)} FCFA',

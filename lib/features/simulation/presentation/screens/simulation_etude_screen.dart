@@ -28,7 +28,7 @@ class _SimulationEtudeScreenState extends State<SimulationEtudeScreen> {
   static const Color bleuClair = Color(0xFFE8F4FD);
   static const Color grisClairBg = Color(0xFFF8FAFB);
 
-  // Tableau tarifaire pour les rentes fixes (à insérer manuellement)
+  // Tableau tarifaire pour les rentes fixes
   final Map<int, Map<int, double>> tarifRenteFixe = {
      18: {
       60: 754, 72: 623, 84: 530, 96: 460, 108: 406, 120: 362, 132: 327, 144: 298, 156: 273, 168: 252, 180: 234, 192: 219, 204: 205, 216: 193, 228: 182, 240: 173
@@ -192,7 +192,10 @@ class _SimulationEtudeScreenState extends State<SimulationEtudeScreen> {
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: backgroundColor.withOpacity(0.1),
+                    color: Color.alphaBlend(
+                      backgroundColor.withAlpha(25),
+                      Colors.transparent,
+                    ),
                     shape: BoxShape.circle,
                   ),
                   child: Icon(
@@ -544,11 +547,17 @@ class _SimulationEtudeScreenState extends State<SimulationEtudeScreen> {
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [bleuCoris, bleuCoris.withOpacity(0.8)],
+          colors: [
+            bleuCoris,
+            Color.alphaBlend(
+              bleuCoris.withAlpha(204),
+              Colors.transparent,
+            ),
+          ],
         ),
         boxShadow: [
           BoxShadow(
-            color: bleuCoris.withOpacity(0.3),
+            color: bleuCoris.withAlpha(76),
             blurRadius: 15,
             offset: const Offset(0, 8),
           ),
@@ -591,7 +600,7 @@ class _SimulationEtudeScreenState extends State<SimulationEtudeScreen> {
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withAlpha(25),
             blurRadius: 12,
             offset: const Offset(0, 6),
           ),
@@ -686,7 +695,7 @@ class _SimulationEtudeScreenState extends State<SimulationEtudeScreen> {
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.1),
+            color: Colors.black.withAlpha(25),
             blurRadius: 10,
             offset: const Offset(0, 5),
           ),
@@ -730,7 +739,7 @@ class _SimulationEtudeScreenState extends State<SimulationEtudeScreen> {
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.1),
+            color: Colors.black.withAlpha(25),
             blurRadius: 10,
             offset: const Offset(0, 5),
           ),
@@ -808,10 +817,10 @@ class _SimulationEtudeScreenState extends State<SimulationEtudeScreen> {
             contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
             hintText: 'JJ/MM/AAAA',
             hintStyle: TextStyle(fontSize: constraints.maxWidth * 0.035),
-            prefixIcon: Icon(Icons.calendar_today, size: 20, color: bleuCoris.withOpacity(0.7)),
+            prefixIcon: Icon(Icons.calendar_today, size: 20, color: bleuCoris.withAlpha(178)),
             suffixText: ageParent != null ? '($ageParent ans)' : null,
             filled: true,
-            fillColor: bleuClair.withOpacity(0.3),
+            fillColor: bleuClair.withAlpha(76),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
               borderSide: BorderSide.none,
@@ -859,10 +868,10 @@ class _SimulationEtudeScreenState extends State<SimulationEtudeScreen> {
             contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
             hintText: 'Ex: 5',
             hintStyle: TextStyle(fontSize: constraints.maxWidth * 0.035),
-            prefixIcon: Icon(Icons.child_care, size: 20, color: bleuCoris.withOpacity(0.7)),
+            prefixIcon: Icon(Icons.child_care, size: 20, color: bleuCoris.withAlpha(178)),
             suffixText: dureeContrat != null ? '($dureeContrat ans)' : null,
             filled: true,
-            fillColor: bleuClair.withOpacity(0.3),
+            fillColor: bleuClair.withAlpha(76),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
               borderSide: BorderSide.none,
@@ -913,10 +922,10 @@ class _SimulationEtudeScreenState extends State<SimulationEtudeScreen> {
             contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
             hintText: 'Montant en FCFA',
             hintStyle: TextStyle(fontSize: constraints.maxWidth * 0.035),
-            prefixIcon: Icon(Icons.monetization_on, size: 20, color: bleuCoris.withOpacity(0.7)),
+            prefixIcon: Icon(Icons.monetization_on, size: 20, color: bleuCoris.withAlpha(178)),
             suffixText: 'CFA',
             filled: true,
-            fillColor: bleuClair.withOpacity(0.3),
+            fillColor: bleuClair.withAlpha(76),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
               borderSide: BorderSide.none,
@@ -939,12 +948,12 @@ class _SimulationEtudeScreenState extends State<SimulationEtudeScreen> {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            vertCoris.withOpacity(0.1),
+            vertCoris.withAlpha(25),
             Colors.white,
           ],
         ),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: vertCoris.withOpacity(0.2), width: 1),
+        border: Border.all(color: vertCoris.withAlpha(51), width: 1),
       ),
       child: Padding(
         padding: EdgeInsets.all(constraints.maxWidth * 0.05),
@@ -955,7 +964,7 @@ class _SimulationEtudeScreenState extends State<SimulationEtudeScreen> {
                 Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: vertCoris.withOpacity(0.1),
+                    color: vertCoris.withAlpha(25),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Icon(Icons.monetization_on, color: vertCoris, size: 22),
@@ -997,7 +1006,7 @@ class _SimulationEtudeScreenState extends State<SimulationEtudeScreen> {
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: vertCoris.withOpacity(0.1)),
+                border: Border.all(color: vertCoris.withAlpha(25)),
               ),
               child: Text(
                 '${_formatNumber(result!)} FCFA',
